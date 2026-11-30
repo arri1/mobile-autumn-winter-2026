@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { formatDate, getPosts, type Post } from '../api';
+import { formatDate, getPosts, isMyPost, type Post } from '../api';
 import { Button } from '../components';
 import { colors } from '../theme';
 import type { PostsStackParamList } from '../navigation/types';
@@ -36,6 +36,18 @@ export default function PostsScreen({ navigation }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // После создания/правки/удаления возвращаемся на список — тихо обновляем его.
+  const skipFirstFocus = useRef(true);
+  useEffect(() => {
+    return navigation.addListener('focus', () => {
+      if (skipFirstFocus.current) {
+        skipFirstFocus.current = false;
+        return;
+      }
+      load();
+    });
+  }, [navigation, load]);
+
   async function onRefresh() {
     setRefreshing(true);
     await load();
@@ -67,6 +79,9 @@ export default function PostsScreen({ navigation }: Props) {
       contentContainerStyle={styles.list}
       refreshing={refreshing}
       onRefresh={onRefresh}
+      ListHeaderComponent={
+        <Button title="+ Новый пост" onPress={() => navigation.navigate('PostForm')} />
+      }
       ListEmptyComponent={<Text style={styles.empty}>Постов нет</Text>}
       renderItem={({ item }) => (
         <Pressable
@@ -77,6 +92,7 @@ export default function PostsScreen({ navigation }: Props) {
             <Text style={styles.title} numberOfLines={2}>
               {item.title}
             </Text>
+            {isMyPost(item) && <Text style={styles.badge}>мой</Text>}
           </View>
           <Text style={styles.content} numberOfLines={3}>
             {item.content}
@@ -102,6 +118,15 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
   cardHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginBottom: 4 },
   title: { flex: 1, fontSize: 17, fontWeight: '700', color: colors.text },
+  badge: {
+    fontSize: 12,
+    color: colors.accent,
+    borderWidth: 1,
+    borderColor: colors.accent,
+    borderRadius: 6,
+    paddingHorizontal: 6,
+    overflow: 'hidden',
+  },
   content: { fontSize: 15, color: colors.text, opacity: 0.85 },
   date: { fontSize: 12, color: colors.textSecondary, marginTop: 8 },
   error: { color: colors.danger, marginBottom: 12, textAlign: 'center' },

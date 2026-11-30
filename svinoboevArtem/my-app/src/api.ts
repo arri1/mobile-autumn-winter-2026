@@ -1,12 +1,21 @@
 // Клиент API курса (go-server). Swagger: http://185.233.185.109:8080/swagger/index.html
 const BASE_URL = 'http://185.233.185.109:8080/api/v1';
 
+// База общая на всю группу: свои посты помечаю фамилией в заголовке
+// и редактирую/удаляю только их.
+export const AUTHOR_TAG = 'Свинобоев';
+
 export type Post = {
   id: number;
   title: string;
   content: string;
   created_at: string; // ISO-дата
   updated_at: string;
+};
+
+export type PostInput = {
+  title: string;
+  content: string;
 };
 
 // Сервер присылает ошибку как { "error": "пост не найден" } — показываю этот текст.
@@ -34,6 +43,18 @@ export function getPosts(): Promise<Post[]> {
 
 export function getPost(id: number): Promise<Post> {
   return request<Post>(`/posts/${id}`);
+}
+
+export function createPost(input: PostInput): Promise<Post> {
+  return request<Post>('/posts', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+}
+
+export function isMyPost(post: Post): boolean {
+  return post.title.includes(AUTHOR_TAG);
 }
 
 export function formatDate(iso: string): string {
