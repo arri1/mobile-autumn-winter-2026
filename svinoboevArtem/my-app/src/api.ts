@@ -32,6 +32,10 @@ export function getPosts(): Promise<Post[]> {
   return request<Post[]>('/posts');
 }
 
+export function getPost(id: number): Promise<Post> {
+  return request<Post>(`/posts/${id}`);
+}
+
 export function formatDate(iso: string): string {
   return new Date(iso).toLocaleString('ru-RU', {
     day: 'numeric',

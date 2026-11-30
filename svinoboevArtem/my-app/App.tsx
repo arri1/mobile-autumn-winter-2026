@@ -10,6 +10,7 @@ import CounterScreen from './src/screens/CounterScreen';
 import NameScreen from './src/screens/NameScreen';
 import TimerScreen from './src/screens/TimerScreen';
 import PostsScreen from './src/screens/PostsScreen';
+import PostViewScreen from './src/screens/PostViewScreen';
 import AboutScreen from './src/screens/AboutScreen';
 import { colors } from './src/theme';
 import type { PostsStackParamList, TabParamList } from './src/navigation/types';
@@ -45,6 +46,7 @@ function PostsStack() {
   return (
     <Stack.Navigator>
       <Stack.Screen name="PostsList" component={PostsScreen} options={{ title: 'Посты' }} />
+      <Stack.Screen name="PostView" component={PostViewScreen} options={{ title: 'Пост' }} />
     </Stack.Navigator>
   );
 }

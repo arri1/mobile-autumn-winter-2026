@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { formatDate, getPosts, type Post } from '../api';
 import { Button } from '../components';
@@ -9,7 +9,7 @@ import type { PostsStackParamList } from '../navigation/types';
 type Props = NativeStackScreenProps<PostsStackParamList, 'PostsList'>;
 
 // Лаба «Просмотр списка постов»: GET /posts. Спека: SPECS/lab-posts.md
-export default function PostsScreen(_props: Props) {
+export default function PostsScreen({ navigation }: Props) {
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -69,7 +69,10 @@ export default function PostsScreen(_props: Props) {
       onRefresh={onRefresh}
       ListEmptyComponent={<Text style={styles.empty}>Постов нет</Text>}
       renderItem={({ item }) => (
-        <View style={styles.card}>
+        <Pressable
+          style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+          onPress={() => navigation.navigate('PostView', { id: item.id })}
+        >
           <View style={styles.cardHeader}>
             <Text style={styles.title} numberOfLines={2}>
               {item.title}
@@ -79,7 +82,7 @@ export default function PostsScreen(_props: Props) {
             {item.content}
           </Text>
           <Text style={styles.date}>{formatDate(item.created_at)}</Text>
-        </View>
+        </Pressable>
       )}
     />
   );
@@ -96,6 +99,7 @@ const styles = StyleSheet.create({
   },
   list: { padding: 16, gap: 12 },
   card: { backgroundColor: colors.surface, borderRadius: 12, padding: 14 },
+  pressed: { opacity: 0.7 },
   cardHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginBottom: 4 },
   title: { flex: 1, fontSize: 17, fontWeight: '700', color: colors.text },
   content: { fontSize: 15, color: colors.text, opacity: 0.85 },
