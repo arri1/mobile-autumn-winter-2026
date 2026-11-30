@@ -1,0 +1,42 @@
+// Клиент API курса (go-server). Swagger: http://185.233.185.109:8080/swagger/index.html
+const BASE_URL = 'http://185.233.185.109:8080/api/v1';
+
+export type Post = {
+  id: number;
+  title: string;
+  content: string;
+  created_at: string; // ISO-дата
+  updated_at: string;
+};
+
+// Сервер присылает ошибку как { "error": "пост не найден" } — показываю этот текст.
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${BASE_URL}${path}`, init);
+
+  if (!res.ok) {
+    let message = `Ошибка ${res.status}`;
+    try {
+      const body = await res.json();
+      if (body && typeof body.error === 'string') message = body.error;
+    } catch {
+      // тело не JSON — оставляем код ответа
+    }
+    throw new Error(message);
+  }
+
+  if (res.status === 204) return undefined as T;
+  return res.json();
+}
+
+export function getPosts(): Promise<Post[]> {
+  return request<Post[]>('/posts');
+}
+
+export function formatDate(iso: string): string {
+  return new Date(iso).toLocaleString('ru-RU', {
+    day: 'numeric',
+    month: 'long',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}

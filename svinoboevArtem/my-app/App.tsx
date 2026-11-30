@@ -1,6 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer, DefaultTheme, type Theme } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
 
@@ -8,11 +9,13 @@ import WelcomeScreen from './src/screens/WelcomeScreen';
 import CounterScreen from './src/screens/CounterScreen';
 import NameScreen from './src/screens/NameScreen';
 import TimerScreen from './src/screens/TimerScreen';
+import PostsScreen from './src/screens/PostsScreen';
 import AboutScreen from './src/screens/AboutScreen';
 import { colors } from './src/theme';
-import type { TabParamList } from './src/navigation/types';
+import type { PostsStackParamList, TabParamList } from './src/navigation/types';
 
 const Tab = createBottomTabNavigator<TabParamList>();
+const Stack = createNativeStackNavigator<PostsStackParamList>();
 
 const navTheme: Theme = {
   ...DefaultTheme,
@@ -33,8 +36,18 @@ const TAB_ICONS: Record<keyof TabParamList, IconName> = {
   Counter: 'add-circle',
   Name: 'create',
   Timer: 'timer',
+  Posts: 'newspaper',
   About: 'person',
 };
+
+// Стек внутри вкладки Posts: список → пост → форма создания/редактирования.
+function PostsStack() {
+  return (
+    <Stack.Navigator>
+      <Stack.Screen name="PostsList" component={PostsScreen} options={{ title: 'Посты' }} />
+    </Stack.Navigator>
+  );
+}
 
 export default function App() {
   return (
@@ -55,6 +68,11 @@ export default function App() {
         <Tab.Screen name="Counter" component={CounterScreen} options={{ title: 'Счётчик' }} />
         <Tab.Screen name="Name" component={NameScreen} options={{ title: 'Имя' }} />
         <Tab.Screen name="Timer" component={TimerScreen} options={{ title: 'Эффекты' }} />
+        <Tab.Screen
+          name="Posts"
+          component={PostsStack}
+          options={{ title: 'Посты', headerShown: false }}
+        />
         <Tab.Screen name="About" component={AboutScreen} options={{ title: 'О себе' }} />
       </Tab.Navigator>
       <StatusBar style="dark" />
