@@ -4,6 +4,7 @@ import { colors } from '../theme';
 const LABS = [
   'Пара 2 — Welcome + Bottom Tabs',
   'Пара 3 — useState: счётчик',
+  'Пара 3 — controlled TextInput',
 ];
 
 export default function AboutScreen() {

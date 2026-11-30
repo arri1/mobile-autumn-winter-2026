@@ -6,6 +6,7 @@ import type { ComponentProps } from 'react';
 
 import WelcomeScreen from './src/screens/WelcomeScreen';
 import CounterScreen from './src/screens/CounterScreen';
+import NameScreen from './src/screens/NameScreen';
 import AboutScreen from './src/screens/AboutScreen';
 import { colors } from './src/theme';
 import type { TabParamList } from './src/navigation/types';
@@ -29,6 +30,7 @@ type IconName = ComponentProps<typeof Ionicons>['name'];
 const TAB_ICONS: Record<keyof TabParamList, IconName> = {
   Home: 'home',
   Counter: 'add-circle',
+  Name: 'create',
   About: 'person',
 };
 
@@ -49,6 +51,7 @@ export default function App() {
       >
         <Tab.Screen name="Home" component={WelcomeScreen} options={{ title: 'Главная' }} />
         <Tab.Screen name="Counter" component={CounterScreen} options={{ title: 'Счётчик' }} />
+        <Tab.Screen name="Name" component={NameScreen} options={{ title: 'Имя' }} />
         <Tab.Screen name="About" component={AboutScreen} options={{ title: 'О себе' }} />
       </Tab.Navigator>
       <StatusBar style="dark" />
