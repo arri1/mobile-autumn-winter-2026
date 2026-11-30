@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
 
 import WelcomeScreen from './src/screens/WelcomeScreen';
-import PlaceholderScreen from './src/screens/PlaceholderScreen';
+import CounterScreen from './src/screens/CounterScreen';
 import AboutScreen from './src/screens/AboutScreen';
 import { colors } from './src/theme';
 import type { TabParamList } from './src/navigation/types';
@@ -48,7 +48,7 @@ export default function App() {
         })}
       >
         <Tab.Screen name="Home" component={WelcomeScreen} options={{ title: 'Главная' }} />
-        <Tab.Screen name="Counter" component={PlaceholderScreen} options={{ title: 'Счётчик' }} />
+        <Tab.Screen name="Counter" component={CounterScreen} options={{ title: 'Счётчик' }} />
         <Tab.Screen name="About" component={AboutScreen} options={{ title: 'О себе' }} />
       </Tab.Navigator>
       <StatusBar style="dark" />

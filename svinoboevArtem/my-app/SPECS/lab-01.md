@@ -12,3 +12,5 @@
 - [x] экран в отдельном файле, код могу объяснить на защите
 
 **Не делаем:** сохранение между запусками (AsyncStorage), сервер, анимации, Redux/Zustand.
+
+Реализация — [`lab-usestate.md`](./lab-usestate.md), `src/screens/CounterScreen.tsx`.
