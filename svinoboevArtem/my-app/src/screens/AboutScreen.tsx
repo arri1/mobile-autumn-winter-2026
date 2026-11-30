@@ -7,6 +7,7 @@ const LABS = [
   'Пара 3 — controlled TextInput',
   'Пара 3 — useEffect: таймер и фейковая загрузка',
   'Пара 3 — список постов и просмотр поста (GET)',
+  'Дополнительно — создание, редактирование и удаление своих постов',
 ];
 
 export default function AboutScreen() {

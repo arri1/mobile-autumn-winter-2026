@@ -53,6 +53,18 @@ export function createPost(input: PostInput): Promise<Post> {
   });
 }
 
+export function updatePost(id: number, input: PostInput): Promise<Post> {
+  return request<Post>(`/posts/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+}
+
+export function deletePost(id: number): Promise<void> {
+  return request<void>(`/posts/${id}`, { method: 'DELETE' });
+}
+
 export function isMyPost(post: Post): boolean {
   return post.title.includes(AUTHOR_TAG);
 }

@@ -3,7 +3,7 @@ import type { NavigatorScreenParams } from '@react-navigation/native';
 export type PostsStackParamList = {
   PostsList: undefined;
   PostView: { id: number };
-  PostForm: undefined;
+  PostForm: { id?: number } | undefined; // без id — создание, с id — редактирование
 };
 
 export type TabParamList = {
