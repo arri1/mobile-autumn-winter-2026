@@ -7,7 +7,6 @@ export interface Post {
   created_at: string;
 }
 
-// Получение списка всех постов
 export async function getPosts(): Promise<Post[]> {
   const response = await fetch(`${BASE_URL}/posts`);
   if (!response.ok) {
@@ -16,7 +15,6 @@ export async function getPosts(): Promise<Post[]> {
   return response.json();
 }
 
-// Получение одного поста по ID
 export async function getPost(id: number): Promise<Post> {
   const response = await fetch(`${BASE_URL}/posts/${id}`);
   if (!response.ok) {

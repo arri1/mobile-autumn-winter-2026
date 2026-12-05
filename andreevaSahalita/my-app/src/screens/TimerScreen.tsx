@@ -1,16 +1,23 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 
 export default function TimerScreen() {
     const [seconds, setSeconds] = useState(0);
 
-    useEffect(() => {
-        const id = setInterval(() => {
-            setSeconds((s) => s + 1);
-        }, 1000);
+    useFocusEffect(
+        useCallback(() => {
+            setSeconds(0);
 
-        return () => clearInterval(id);
-    }, []);
+            const id = setInterval(() => {
+                setSeconds((s) => s + 1);
+            }, 1000);
+
+            return () => {
+                clearInterval(id);
+            };
+        }, [])
+    );
 
     return (
         <View style={styles.container}>

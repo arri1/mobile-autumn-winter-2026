@@ -42,3 +42,7 @@ yarn-error.*
 
 .vs/
 **/.vs/
+
+.vs/
+*.suo
+node_modules/
