@@ -12,6 +12,7 @@ import TimerScreen from './screens/TimerScreen';
 import PostsScreen from './screens/PostsScreen';
 import PostViewScreen from './screens/PostViewScreen';
 import PostFormScreen from './screens/PostFormScreen'
+import AuthScreen from './screens/AuthScreen';
 
 import { Ionicons } from "@expo/vector-icons";
 
@@ -95,6 +96,14 @@ export default function App() {
             <Ionicons name="person-outline" color={color} size={size}/>
           )
         }}/>
+        <Tab.Screen name="Auth" component={AuthScreen}
+        options={{
+          title: "Регистрация",
+          tabBarIcon: ({color, size}) => (
+            <Ionicons name="log-in-outline" color={color} size={size}/>
+          )
+        }}
+        />
       </Tab.Navigator>
     </NavigationContainer>
   );
