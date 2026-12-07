@@ -54,7 +54,7 @@ export default function Counter() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: '#F3F7FB',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
@@ -74,12 +74,12 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: '#4630EB',
+    backgroundColor: '#006C78',
     alignItems: 'center',
     justifyContent: 'center',
   },
   buttonDisabled: {
-    backgroundColor: '#C9C3F5',
+    backgroundColor: '#BED6DA',
   },
   buttonPressed: {
     opacity: 0.8,
@@ -94,10 +94,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 32,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#4630EB',
+    borderColor: '#006C78',
   },
   resetText: {
-    color: '#4630EB',
+    color: '#006C78',
     fontSize: 17,
     fontWeight: '600',
   },
