@@ -1,36 +1,28 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
+import { colors } from '../../theme';
+
+const tabs = [
+  ['home', 'Главная', 'home'],
+  ['profile', 'Имя', 'person'],
+  ['counter', 'Счётчик', 'add-circle'],
+  ['timer', 'Таймер', 'timer'],
+  ['posts', 'Посты', 'newspaper'],
+  ['about', 'О проекте', 'information-circle'],
+] as const;
 
 export default function TabLayout() {
   return (
-    <Tabs screenOptions={{ tabBarActiveTintColor: '#4630EB' }}>
-      <Tabs.Screen
-        name="home"
-        options={{
-          title: 'Главная',
+    <Tabs screenOptions={{ tabBarActiveTintColor: colors.primary, tabBarInactiveTintColor: colors.textMuted,
+      headerTintColor: colors.text, headerShadowVisible: false, tabBarLabelStyle: {fontSize: 10} }}>
+      {tabs.map(([name,title,icon]) => (
+        <Tabs.Screen key={name} name={name} options={{
+          title,
           tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons name={focused ? 'home' : 'home-outline'} size={size} color={color} />
+            <Ionicons name={focused ? icon : `${icon}-outline`} size={size} color={color} />
           ),
-        }}
-      />
-      <Tabs.Screen
-        name="counter"
-        options={{
-          title: 'Счётчик',
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons name={focused ? 'add-circle' : 'add-circle-outline'} size={size} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: 'Профиль',
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons name={focused ? 'person' : 'person-outline'} size={size} color={color} />
-          ),
-        }}
-      />
+        }} />
+      ))}
     </Tabs>
   );
 }
