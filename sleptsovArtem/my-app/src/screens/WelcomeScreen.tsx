@@ -1,18 +1,35 @@
 import React from 'react';
 import { View, Text, StyleSheet, Pressable, Alert } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { colors, fonts, radius, shadows, spacing } from '../theme';
 
 const WelcomeScreen = () => {
-    const handleStart = () => {
-        Alert.alert('my-app', 'Вы нажали кнопку');
-    }
+  const handleStart = () => {
+    Alert.alert('my-app', 'Вы нажали кнопку');
+  };
+
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Мобильная разработка</Text>
-      <Text style={styles.subtitle}>Welcome to My App!</Text>
-      <Text style={styles.subtitle}>Слепцов Артём</Text>
-      <Pressable onPress={handleStart} style={styles.button}>
-        <Text style={styles.buttonText}>Начать</Text>
-      </Pressable>
+      <View style={styles.content}>
+        <Text style={styles.title}>my-app</Text>
+        <Text style={styles.subtitle}>
+          Учебный проект по мобильной разработке на React Native и Expo.
+        </Text>
+        <Text style={styles.author}>Слепцов Артём · Б-ФИИТ-23</Text>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Начать работу с приложением"
+          onPress={handleStart}
+          style={({ pressed }) => [
+            styles.button,
+            pressed && styles.buttonPressed,
+          ]}
+        >
+          <Text style={styles.buttonText}>Начать</Text>
+          <Ionicons name="arrow-forward" size={18} color={colors.white} />
+        </Pressable>
+      </View>
     </View>
   );
 };
@@ -21,26 +38,55 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: 'center',
-    alignItems: 'center',
+    padding: spacing.xl,
+    backgroundColor: colors.background,
+  },
+  content: {
+    width: '100%',
+    maxWidth: 430,
+    alignSelf: 'center',
   },
   title: {
-    fontSize: 24,
-    fontWeight: 'bold',
+    fontFamily: fonts.extraBold,
+    fontSize: 46,
+    lineHeight: 54,
+    letterSpacing: -1,
+    color: colors.text,
   },
   subtitle: {
-    fontSize: 18,
-    fontWeight: 'normal',
+    marginTop: spacing.md,
+    maxWidth: 340,
+    fontFamily: fonts.regular,
+    fontSize: 16,
+    lineHeight: 24,
+    color: colors.textMuted,
   },
-  buttonText: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: 'white',
+  author: {
+    marginTop: spacing.sm,
+    fontFamily: fonts.semibold,
+    fontSize: 13,
+    color: colors.textSoft,
   },
   button: {
-    backgroundColor: 'blue',
-    padding: 10,
-    borderRadius: 5,
-    marginTop: 20,
+    marginTop: spacing.xxl,
+    minHeight: 54,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.xl,
+    borderRadius: radius.lg,
+    backgroundColor: colors.primary,
+    ...shadows.floating,
+  },
+  buttonPressed: {
+    backgroundColor: colors.primaryPressed,
+    transform: [{ scale: 0.98 }],
+  },
+  buttonText: {
+    fontFamily: fonts.semibold,
+    fontSize: 16,
+    color: colors.white,
   },
 });
 

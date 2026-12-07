@@ -11,6 +11,9 @@ import {
   StyleSheet,
 } from 'react-native';
 import { createPost, updatePost, Post } from '../api';
+import { colors, fonts, radius, shadows, spacing } from '../theme';
+
+type Field = 'title' | 'content';
 
 export default function CreatePostScreen({ route, navigation }: any) {
   const editing: Post | undefined = route.params?.post;
@@ -19,6 +22,7 @@ export default function CreatePostScreen({ route, navigation }: any) {
   const [content, setContent] = useState(editing?.content ?? '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [focusedField, setFocusedField] = useState<Field | null>(null);
 
   async function save() {
     const t = title.trim();
@@ -50,89 +54,155 @@ export default function CreatePostScreen({ route, navigation }: any) {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView
+        style={styles.screen}
         contentContainerStyle={styles.container}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={styles.label}>Заголовок</Text>
-        <TextInput
-          style={styles.input}
-          value={title}
-          onChangeText={setTitle}
-          placeholder="Введите заголовок"
-          editable={!saving}
-        />
+        <View style={styles.card}>
+          <Text style={styles.label}>Заголовок</Text>
+          <TextInput
+            style={[
+              styles.input,
+              focusedField === 'title' && styles.inputFocused,
+            ]}
+            value={title}
+            onChangeText={setTitle}
+            onFocus={() => setFocusedField('title')}
+            onBlur={() => setFocusedField(null)}
+            placeholder="Введите заголовок"
+            placeholderTextColor={colors.textSoft}
+            selectionColor={colors.primary}
+            editable={!saving}
+            returnKeyType="next"
+          />
 
-        <Text style={styles.label}>Текст</Text>
-        <TextInput
-          style={[styles.input, styles.multiline]}
-          value={content}
-          onChangeText={setContent}
-          placeholder="Введите текст поста"
-          multiline
-          textAlignVertical="top"
-          editable={!saving}
-        />
+          <Text style={[styles.label, styles.labelSpaced]}>Текст</Text>
+          <TextInput
+            style={[
+              styles.input,
+              styles.multiline,
+              focusedField === 'content' && styles.inputFocused,
+            ]}
+            value={content}
+            onChangeText={setContent}
+            onFocus={() => setFocusedField('content')}
+            onBlur={() => setFocusedField(null)}
+            placeholder="Введите текст поста"
+            placeholderTextColor={colors.textSoft}
+            selectionColor={colors.primary}
+            multiline
+            textAlignVertical="top"
+            editable={!saving}
+          />
 
-        {error && <Text style={styles.error}>{error}</Text>}
+          {error && <Text style={styles.error}>{error}</Text>}
 
-        <Pressable
-          style={[styles.button, saving && styles.buttonDisabled]}
-          onPress={save}
-          disabled={saving}
-        >
-          {saving ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={styles.buttonText}>
-              {editing ? 'Сохранить' : 'Опубликовать'}
-            </Text>
-          )}
-        </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.button,
+              saving && styles.buttonDisabled,
+              pressed && !saving && styles.buttonPressed,
+            ]}
+            onPress={save}
+            disabled={saving}
+          >
+            {saving ? (
+              <ActivityIndicator color={colors.white} />
+            ) : (
+              <Text style={styles.buttonText}>
+                {editing ? 'Сохранить' : 'Опубликовать'}
+              </Text>
+            )}
+          </Pressable>
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
+  flex: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  screen: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
   container: {
-    padding: 16,
-    gap: 8,
+    padding: spacing.lg,
+    paddingBottom: spacing.xxl,
+  },
+  card: {
+    width: '100%',
+    maxWidth: 480,
+    alignSelf: 'center',
+    padding: spacing.xl,
+    borderRadius: radius.xl,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    ...shadows.card,
   },
   label: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#444',
-    marginTop: 8,
+    fontFamily: fonts.semibold,
+    fontSize: 13,
+    color: colors.textMuted,
+    marginBottom: spacing.sm,
+  },
+  labelSpaced: {
+    marginTop: spacing.lg,
   },
   input: {
-    backgroundColor: '#f4f4f5',
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    minHeight: 50,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceMuted,
+    fontFamily: fonts.regular,
     fontSize: 16,
+    color: colors.text,
+  },
+  inputFocused: {
+    borderColor: colors.primary,
+    backgroundColor: colors.surface,
   },
   multiline: {
-    minHeight: 160,
+    minHeight: 180,
+    lineHeight: 24,
   },
   error: {
-    color: '#c00',
-    fontSize: 15,
-    marginTop: 8,
+    marginTop: spacing.md,
+    fontFamily: fonts.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.danger,
   },
   button: {
-    backgroundColor: '#007AFF',
-    paddingVertical: 12,
-    borderRadius: 10,
+    minHeight: 50,
+    marginTop: spacing.xl,
     alignItems: 'center',
-    marginTop: 16,
+    justifyContent: 'center',
+    paddingVertical: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.primary,
+    ...shadows.floating,
+  },
+  buttonPressed: {
+    backgroundColor: colors.primaryPressed,
+    transform: [{ scale: 0.99 }],
   },
   buttonDisabled: {
     opacity: 0.6,
+    shadowOpacity: 0,
+    elevation: 0,
   },
   buttonText: {
-    color: '#fff',
-    fontWeight: '600',
-    fontSize: 16,
+    color: colors.white,
+    fontFamily: fonts.semibold,
+    fontSize: 15,
   },
 });

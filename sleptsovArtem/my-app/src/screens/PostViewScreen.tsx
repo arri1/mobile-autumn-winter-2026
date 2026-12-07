@@ -6,10 +6,13 @@ import {
   Pressable,
   Alert,
   Platform,
+  ScrollView,
   StyleSheet,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { getPost, deletePost, Post } from '../api';
+import { colors, fonts, radius, shadows, spacing } from '../theme';
 
 function confirmDelete(onConfirm: () => void) {
   if (Platform.OS === 'web') {
@@ -28,7 +31,6 @@ export default function PostViewScreen({ route, navigation }: any) {
   const [post, setPost] = useState<Post | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
   const [deleting, setDeleting] = useState(false);
 
   useFocusEffect(
@@ -75,7 +77,7 @@ export default function PostViewScreen({ route, navigation }: any) {
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color="#007AFF" />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
@@ -83,8 +85,17 @@ export default function PostViewScreen({ route, navigation }: any) {
   if (error || !post) {
     return (
       <View style={styles.center}>
+        <Ionicons
+          name="alert-circle-outline"
+          size={34}
+          color={colors.danger}
+        />
         <Text style={styles.error}>{error ?? 'Пост не найден'}</Text>
-        <Pressable style={styles.button} onPress={() => navigation.goBack()}>
+        <Pressable
+          accessibilityRole="button"
+          style={styles.button}
+          onPress={() => navigation.goBack()}
+        >
           <Text style={styles.buttonText}>Назад</Text>
         </Pressable>
       </View>
@@ -92,98 +103,148 @@ export default function PostViewScreen({ route, navigation }: any) {
   }
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>{post.title}</Text>
-      <Text style={styles.date}>
-        {new Date(post.created_at).toLocaleString('ru-RU')}
-      </Text>
-      <Text style={styles.content}>{post.content}</Text>
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={styles.container}
+    >
+      <View style={styles.card}>
+        <Text style={styles.title}>{post.title}</Text>
+        <Text style={styles.date}>
+          {new Date(post.created_at).toLocaleString('ru-RU')}
+        </Text>
+
+        <View style={styles.divider} />
+
+        <Text style={styles.content}>{post.content}</Text>
+      </View>
 
       <View style={styles.actions}>
         <Pressable
-          style={styles.editButton}
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            styles.editButton,
+            pressed && styles.pressed,
+          ]}
           onPress={() => navigation.navigate('CreatePost', { post })}
           disabled={deleting}
         >
           <Text style={styles.buttonText}>Редактировать</Text>
         </Pressable>
+
         <Pressable
-          style={[styles.deleteButton, deleting && styles.disabled]}
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            styles.deleteButton,
+            pressed && styles.pressed,
+            deleting && styles.disabled,
+          ]}
           onPress={handleDelete}
           disabled={deleting}
         >
           {deleting ? (
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color={colors.white} />
           ) : (
             <Text style={styles.buttonText}>Удалить</Text>
           )}
         </Pressable>
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  container: {
+    padding: spacing.lg,
+    paddingBottom: spacing.xxl,
+    gap: spacing.md,
+  },
   center: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 24,
+    padding: spacing.xl,
+    backgroundColor: colors.background,
   },
-  container: {
-    flex: 1,
-    padding: 16,
-    gap: 12,
+  card: {
+    padding: spacing.xl,
+    borderRadius: radius.xl,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    ...shadows.card,
   },
   title: {
-    fontSize: 22,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
+    fontSize: 23,
+    lineHeight: 30,
+    color: colors.text,
   },
   date: {
+    marginTop: 6,
+    fontFamily: fonts.regular,
     fontSize: 12,
-    color: '#888',
+    color: colors.textSoft,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: colors.border,
+    marginVertical: spacing.lg,
   },
   content: {
+    fontFamily: fonts.regular,
     fontSize: 16,
-    lineHeight: 24,
-    color: '#333',
+    lineHeight: 26,
+    color: colors.text,
   },
   actions: {
     flexDirection: 'row',
-    gap: 12,
-    marginTop: 12,
+    gap: spacing.md,
   },
   editButton: {
     flex: 1,
-    backgroundColor: '#007AFF',
-    paddingVertical: 12,
-    borderRadius: 10,
+    minHeight: 48,
     alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.md,
+    backgroundColor: colors.primary,
   },
   deleteButton: {
     flex: 1,
-    backgroundColor: '#d32f2f',
-    paddingVertical: 12,
-    borderRadius: 10,
+    minHeight: 48,
     alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.md,
+    backgroundColor: colors.danger,
+  },
+  pressed: {
+    opacity: 0.85,
+    transform: [{ scale: 0.98 }],
   },
   disabled: {
     opacity: 0.6,
   },
-  error: {
-    color: '#c00',
-    marginBottom: 12,
-    textAlign: 'center',
-    fontSize: 16,
-  },
   button: {
-    backgroundColor: '#111',
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 10,
+    backgroundColor: colors.primary,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.md,
+    borderRadius: radius.md,
   },
   buttonText: {
-    color: '#fff',
-    fontWeight: '600',
+    color: colors.white,
+    fontFamily: fonts.semibold,
+    fontSize: 14,
+  },
+  error: {
+    marginTop: spacing.md,
+    marginBottom: spacing.lg,
+    textAlign: 'center',
+    fontFamily: fonts.regular,
+    fontSize: 15,
+    lineHeight: 21,
+    color: colors.danger,
   },
 });

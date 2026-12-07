@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { getPosts, Post } from '../api';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { colors, fonts, radius, spacing } from '../theme';
 
 export default function PostsScreen() {
   const [posts, setPosts] = useState<Post[]>([]);
@@ -32,8 +33,16 @@ export default function PostsScreen() {
   useLayoutEffect(() => {
     navigation.setOptions({
       headerRight: () => (
-        <Pressable onPress={() => navigation.navigate('CreatePost')}>
-          <Text style={styles.headerButton}>＋ Новый</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Создать новый пост"
+          onPress={() => navigation.navigate('CreatePost')}
+          style={({ pressed }) => [
+            styles.headerButton,
+            pressed && styles.headerButtonPressed,
+          ]}
+        >
+          <Text style={styles.headerButtonText}>Новый</Text>
         </Pressable>
       ),
     });
@@ -48,7 +57,7 @@ export default function PostsScreen() {
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color="#007AFF" />
+        <ActivityIndicator size="large" color={colors.primary} />
         <Text style={styles.loadingText}>Загрузка постов...</Text>
       </View>
     );
@@ -58,7 +67,11 @@ export default function PostsScreen() {
     return (
       <View style={styles.center}>
         <Text style={styles.error}>{error}</Text>
-        <Pressable style={styles.button} onPress={() => load(true)}>
+        <Pressable
+          accessibilityRole="button"
+          style={styles.button}
+          onPress={() => load(true)}
+        >
           <Text style={styles.buttonText}>Повторить</Text>
         </Pressable>
       </View>
@@ -69,86 +82,142 @@ export default function PostsScreen() {
     <FlatList
       data={posts}
       keyExtractor={item => String(item.id)}
-      contentContainerStyle={styles.list}
-      ListEmptyComponent={<Text style={styles.empty}>Постов нет</Text>}
-        renderItem={({ item }) => (
+      contentContainerStyle={[
+        styles.list,
+        posts.length === 0 && styles.listEmpty,
+      ]}
+      ListEmptyComponent={
+        <View style={styles.emptyWrap}>
+          <Text style={styles.emptyTitle}>Постов пока нет</Text>
+          <Text style={styles.emptyHint}>
+            Нажми «Новый» в правом верхнем углу, чтобы создать первый.
+          </Text>
+        </View>
+      }
+      renderItem={({ item }) => (
         <Pressable
-            style={styles.card}
-            onPress={() => navigation.navigate('PostView', { id: item.id })}
+          accessibilityRole="button"
+          accessibilityLabel={`Открыть пост ${item.title}`}
+          style={({ pressed }) => [
+            styles.card,
+            pressed && styles.cardPressed,
+          ]}
+          onPress={() => navigation.navigate('PostView', { id: item.id })}
         >
-            <Text style={styles.title}>{item.title}</Text>
-            <Text style={styles.content}>{item.content}</Text>
-            <Text style={styles.date}>
+          <Text style={styles.title} numberOfLines={2}>
+            {item.title}
+          </Text>
+          <Text style={styles.content} numberOfLines={3}>
+            {item.content}
+          </Text>
+          <Text style={styles.date}>
             {new Date(item.created_at).toLocaleString('ru-RU')}
-            </Text>
+          </Text>
         </Pressable>
-        )}
-      
+      )}
     />
   );
 }
 
 const styles = StyleSheet.create({
   headerButton: {
-    color: '#007AFF',
-    fontSize: 16,
-    fontWeight: '600',
+    paddingHorizontal: spacing.xs,
+    paddingVertical: spacing.xs,
+  },
+  headerButtonPressed: {
+    opacity: 0.6,
+  },
+  headerButtonText: {
+    fontFamily: fonts.semibold,
+    fontSize: 14,
+    color: colors.primary,
   },
   center: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 24,
+    padding: spacing.xl,
+    backgroundColor: colors.background,
   },
   loadingText: {
-    marginTop: 12,
-    fontSize: 16,
-    color: '#666',
+    marginTop: spacing.md,
+    fontFamily: fonts.regular,
+    fontSize: 15,
+    color: colors.textMuted,
   },
   list: {
-    padding: 16,
-    gap: 12,
+    padding: spacing.lg,
+    gap: spacing.md,
+    paddingBottom: spacing.xxl,
+  },
+  listEmpty: {
+    flexGrow: 1,
+    justifyContent: 'center',
   },
   card: {
-    backgroundColor: '#f4f4f5',
-    borderRadius: 12,
-    padding: 14,
+    padding: spacing.lg,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  cardPressed: {
+    backgroundColor: colors.surfaceMuted,
   },
   title: {
-    fontSize: 17,
-    fontWeight: '700',
-    marginBottom: 4,
+    fontFamily: fonts.bold,
+    fontSize: 16,
+    lineHeight: 22,
+    color: colors.text,
   },
   content: {
-    fontSize: 15,
-    color: '#333',
+    marginTop: 6,
+    fontFamily: fonts.regular,
+    fontSize: 14,
+    lineHeight: 21,
+    color: colors.textMuted,
   },
   date: {
-    fontSize: 12,
-    color: '#888',
-    marginTop: 8,
+    marginTop: spacing.md,
+    fontFamily: fonts.regular,
+    fontSize: 11,
+    color: colors.textSoft,
+  },
+  emptyWrap: {
+    alignItems: 'center',
+    paddingHorizontal: spacing.xl,
+  },
+  emptyTitle: {
+    fontFamily: fonts.bold,
+    fontSize: 18,
+    color: colors.text,
+  },
+  emptyHint: {
+    marginTop: spacing.xs,
+    textAlign: 'center',
+    fontFamily: fonts.regular,
+    fontSize: 13,
+    lineHeight: 20,
+    color: colors.textMuted,
   },
   error: {
-    color: '#c00',
-    marginBottom: 12,
+    marginTop: spacing.md,
+    marginBottom: spacing.lg,
     textAlign: 'center',
-    fontSize: 16,
-  },
-  empty: {
-    textAlign: 'center',
-    color: '#888',
-    marginTop: 40,
-    fontSize: 16,
+    fontFamily: fonts.regular,
+    fontSize: 15,
+    lineHeight: 21,
+    color: colors.danger,
   },
   button: {
-    backgroundColor: '#007AFF',
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 10,
+    backgroundColor: colors.primary,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.md,
+    borderRadius: radius.md,
   },
   buttonText: {
-    color: '#fff',
-    fontWeight: '600',
-    fontSize: 16,
+    color: colors.white,
+    fontFamily: fonts.semibold,
+    fontSize: 15,
   },
 });

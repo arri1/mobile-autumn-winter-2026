@@ -1,8 +1,23 @@
 import React from 'react';
-import { NavigationContainer } from '@react-navigation/native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { Ionicons } from '@expo/vector-icons';
+import { useFonts } from 'expo-font';
+import {
+  Manrope_400Regular,
+  Manrope_500Medium,
+  Manrope_600SemiBold,
+  Manrope_700Bold,
+  Manrope_800ExtraBold,
+} from '@expo-google-fonts/manrope';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
 
+import { colors, fonts } from './src/theme';
+import LoginScreen from './src/screens/LoginScreen';
+import RegisterScreen from './src/screens/RegisterScreen';
 import WelcomeScreen from './src/screens/WelcomeScreen';
 import NameScreen from './src/screens/NameScreen';
 import CounterScreen from './src/screens/CounterScreen';
@@ -14,10 +29,55 @@ import AboutScreen from './src/screens/AboutScreen';
 
 const Tab = createBottomTabNavigator();
 const PostStack = createNativeStackNavigator();
+const RootStack = createNativeStackNavigator();
+
+type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
+
+const TAB_ICONS: Record<
+  string,
+  { active: IoniconName; inactive: IoniconName }
+> = {
+  Welcome: { active: 'home', inactive: 'home-outline' },
+  Name: { active: 'person', inactive: 'person-outline' },
+  Counter: { active: 'calculator', inactive: 'calculator-outline' },
+  Timer: { active: 'timer', inactive: 'timer-outline' },
+  Posts: { active: 'newspaper', inactive: 'newspaper-outline' },
+  About: { active: 'information-circle', inactive: 'information-circle-outline' },
+};
+
+const navigationTheme = {
+  ...DefaultTheme,
+  colors: {
+    ...DefaultTheme.colors,
+    primary: colors.primary,
+    background: colors.background,
+    card: colors.surface,
+    text: colors.text,
+    border: colors.border,
+    notification: colors.primary,
+  },
+};
+
+const headerOptions = {
+  headerStyle: { backgroundColor: colors.background },
+  headerShadowVisible: false,
+  headerTitleAlign: 'left' as const,
+  headerTitleStyle: {
+    fontFamily: fonts.bold,
+    fontSize: 18,
+    color: colors.text,
+  },
+  headerTintColor: colors.text,
+};
 
 function PostsStackScreen() {
   return (
-    <PostStack.Navigator>
+    <PostStack.Navigator
+      screenOptions={{
+        ...headerOptions,
+        contentStyle: { backgroundColor: colors.background },
+      }}
+    >
       <PostStack.Screen
         name="PostsList"
         component={PostsScreen}
@@ -39,21 +99,118 @@ function PostsStackScreen() {
   );
 }
 
-export default function App() {
+function MainTabs() {
   return (
-    <NavigationContainer>
-      <Tab.Navigator>
-        <Tab.Screen name="Welcome" component={WelcomeScreen} />
-        <Tab.Screen name="Name" component={NameScreen} />
-        <Tab.Screen name="Counter" component={CounterScreen} />
-        <Tab.Screen name="Timer" component={TimerScreen} />
-        <Tab.Screen
-          name="Posts"
-          component={PostsStackScreen}
-          options={{ headerShown: false }}
-        />
-        <Tab.Screen name="About" component={AboutScreen} />
-      </Tab.Navigator>
-    </NavigationContainer>
+    <Tab.Navigator
+      screenOptions={({ route }) => ({
+        ...headerOptions,
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.tabInactive,
+        tabBarStyle: {
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
+          borderTopWidth: StyleSheet.hairlineWidth,
+          paddingTop: 6,
+        },
+        tabBarLabelStyle: {
+          fontFamily: fonts.semibold,
+          fontSize: 11,
+          letterSpacing: 0.1,
+        },
+        tabBarIcon: ({ focused, color }) => {
+          const icon = TAB_ICONS[route.name];
+          return (
+            <Ionicons
+              name={focused ? icon.active : icon.inactive}
+              size={22}
+              color={color}
+            />
+          );
+        },
+      })}
+    >
+      <Tab.Screen
+        name="Welcome"
+        component={WelcomeScreen}
+        options={{ title: 'Главная', tabBarLabel: 'Главная' }}
+      />
+      <Tab.Screen
+        name="Name"
+        component={NameScreen}
+        options={{ title: 'Имя', tabBarLabel: 'Имя' }}
+      />
+      <Tab.Screen
+        name="Counter"
+        component={CounterScreen}
+        options={{ title: 'Счётчик', tabBarLabel: 'Счётчик' }}
+      />
+      <Tab.Screen
+        name="Timer"
+        component={TimerScreen}
+        options={{ title: 'Таймер', tabBarLabel: 'Таймер' }}
+      />
+      <Tab.Screen
+        name="Posts"
+        component={PostsStackScreen}
+        options={{
+          headerShown: false,
+          title: 'Посты',
+          tabBarLabel: 'Посты',
+        }}
+      />
+      <Tab.Screen
+        name="About"
+        component={AboutScreen}
+        options={{ title: 'О нас', tabBarLabel: 'О нас' }}
+      />
+    </Tab.Navigator>
   );
 }
+
+export default function App() {
+  const [fontsLoaded, fontError] = useFonts({
+    Manrope_400Regular,
+    Manrope_500Medium,
+    Manrope_600SemiBold,
+    Manrope_700Bold,
+    Manrope_800ExtraBold,
+    ...Ionicons.font,
+  });
+
+  if (!fontsLoaded && !fontError) {
+    return (
+      <View style={styles.loading}>
+        <StatusBar style="dark" />
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
+  }
+
+  return (
+    <SafeAreaProvider>
+      <StatusBar style="dark" />
+      <NavigationContainer theme={navigationTheme}>
+        <RootStack.Navigator
+          initialRouteName="Login"
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: colors.background },
+          }}
+        >
+          <RootStack.Screen name="Login" component={LoginScreen} />
+          <RootStack.Screen name="Register" component={RegisterScreen} />
+          <RootStack.Screen name="Main" component={MainTabs} />
+        </RootStack.Navigator>
+      </NavigationContainer>
+    </SafeAreaProvider>
+  );
+}
+
+const styles = StyleSheet.create({
+  loading: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.background,
+  },
+});
