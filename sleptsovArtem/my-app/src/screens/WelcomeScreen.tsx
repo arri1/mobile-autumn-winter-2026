@@ -1,7 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, Pressable, Alert } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { colors, fonts, radius, shadows, spacing } from '../theme';
+import { colors, fonts, radius, spacing } from '../theme';
 
 const WelcomeScreen = () => {
   const handleStart = () => {
@@ -13,9 +12,13 @@ const WelcomeScreen = () => {
       <View style={styles.content}>
         <Text style={styles.title}>my-app</Text>
         <Text style={styles.subtitle}>
-          Учебный проект по мобильной разработке на React Native и Expo.
+          Учебный проект на React Native и Expo.
         </Text>
-        <Text style={styles.author}>Слепцов Артём · Б-ФИИТ-23</Text>
+
+        <View style={styles.authorBlock}>
+          <Text style={styles.author}>Слепцов Артём</Text>
+          <Text style={styles.group}>Б-ФИИТ-23</Text>
+        </View>
 
         <Pressable
           accessibilityRole="button"
@@ -27,7 +30,6 @@ const WelcomeScreen = () => {
           ]}
         >
           <Text style={styles.buttonText}>Начать</Text>
-          <Ionicons name="arrow-forward" size={18} color={colors.white} />
         </Pressable>
       </View>
     </View>
@@ -47,45 +49,51 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   title: {
-    fontFamily: fonts.extraBold,
-    fontSize: 46,
-    lineHeight: 54,
-    letterSpacing: -1,
+    fontFamily: fonts.bold,
+    fontSize: 32,
+    lineHeight: 36,
+    letterSpacing: -0.5,
     color: colors.text,
   },
   subtitle: {
     marginTop: spacing.md,
-    maxWidth: 340,
+    maxWidth: 280,
     fontFamily: fonts.regular,
-    fontSize: 16,
+    fontSize: 15,
     lineHeight: 24,
     color: colors.textMuted,
   },
+  authorBlock: {
+    marginTop: spacing.xl,
+    paddingTop: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
   author: {
-    marginTop: spacing.sm,
     fontFamily: fonts.semibold,
     fontSize: 13,
-    color: colors.textSoft,
+    color: colors.text,
+  },
+  group: {
+    marginTop: 2,
+    fontFamily: fonts.regular,
+    fontSize: 12,
+    color: colors.textMuted,
   },
   button: {
-    marginTop: spacing.xxl,
-    minHeight: 54,
-    flexDirection: 'row',
+    marginTop: spacing.xl,
+    minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.xl,
-    borderRadius: radius.lg,
+    borderRadius: radius.md,
     backgroundColor: colors.primary,
-    ...shadows.floating,
   },
   buttonPressed: {
     backgroundColor: colors.primaryPressed,
-    transform: [{ scale: 0.98 }],
   },
   buttonText: {
     fontFamily: fonts.semibold,
-    fontSize: 16,
+    fontSize: 15,
     color: colors.white,
   },
 });

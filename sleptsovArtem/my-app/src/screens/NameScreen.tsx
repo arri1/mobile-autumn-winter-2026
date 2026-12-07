@@ -7,7 +7,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
-import { colors, fonts, radius, shadows, spacing } from '../theme';
+import { colors, fonts, radius, spacing } from '../theme';
 
 export default function NameScreen() {
   const [name, setName] = useState('');
@@ -21,7 +21,7 @@ export default function NameScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <View style={styles.container}>
-        <View style={styles.card}>
+        <View style={styles.content}>
           <Text style={styles.label}>Как тебя зовут?</Text>
 
           <TextInput
@@ -57,44 +57,40 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
     backgroundColor: colors.background,
   },
-  card: {
+  content: {
     width: '100%',
     maxWidth: 430,
     alignSelf: 'center',
-    padding: spacing.xl,
-    borderRadius: radius.xl,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    ...shadows.card,
   },
   label: {
+    marginBottom: 6,
     fontFamily: fonts.semibold,
-    fontSize: 14,
+    fontSize: 12,
     color: colors.textMuted,
-    marginBottom: spacing.sm,
   },
   input: {
-    minHeight: 50,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderRadius: radius.md,
+    minHeight: 46,
+    paddingHorizontal: spacing.md,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: colors.surface,
     fontFamily: fonts.regular,
-    fontSize: 16,
+    fontSize: 15,
     color: colors.text,
   },
   inputFocused: {
     borderColor: colors.primary,
-    backgroundColor: colors.surface,
   },
   hello: {
-    marginTop: spacing.xl,
-    fontFamily: fonts.extraBold,
-    fontSize: 28,
-    lineHeight: 34,
-    color: colors.primary,
+    marginTop: spacing.xxl,
+    paddingTop: spacing.lg,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    fontFamily: fonts.bold,
+    fontSize: 26,
+    lineHeight: 32,
+    letterSpacing: -0.3,
+    color: colors.text,
   },
 });

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, fonts, radius, shadows, spacing } from '../theme';
+import { colors, fonts, radius, spacing } from '../theme';
 
 const CounterScreen = () => {
   const [count, setCount] = useState(0);
@@ -22,56 +22,52 @@ const CounterScreen = () => {
   return (
     <View style={styles.container}>
       <View style={styles.content}>
-        <View style={styles.card}>
-          <Text style={styles.caption}>Текущее значение</Text>
-          <Text style={styles.count} allowFontScaling={false}>
-            {count}
-          </Text>
+        <Text style={styles.count} allowFontScaling={false}>
+          {count}
+        </Text>
 
-          <View style={styles.controls}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Уменьшить значение"
-              onPress={handleDecrement}
-              disabled={isZero}
-              style={({ pressed }) => [
-                styles.circle,
-                styles.minusButton,
-                isZero && styles.disabled,
-                pressed && !isZero && styles.pressed,
-              ]}
-            >
-              <Ionicons name="remove" size={30} color={colors.text} />
-            </Pressable>
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Увеличить значение"
-              onPress={handleIncrement}
-              style={({ pressed }) => [
-                styles.circle,
-                styles.plusButton,
-                pressed && styles.pressed,
-              ]}
-            >
-              <Ionicons name="add" size={30} color={colors.white} />
-            </Pressable>
-          </View>
+        <View style={styles.controls}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Уменьшить значение"
+            onPress={handleDecrement}
+            disabled={isZero}
+            style={({ pressed }) => [
+              styles.square,
+              isZero && styles.disabled,
+              pressed && !isZero && styles.pressed,
+            ]}
+          >
+            <Ionicons name="remove" size={26} color={colors.text} />
+          </Pressable>
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Сбросить счётчик"
-            onPress={handleReset}
-            disabled={isZero}
+            accessibilityLabel="Увеличить значение"
+            onPress={handleIncrement}
             style={({ pressed }) => [
-              styles.resetButton,
-              isZero && styles.disabled,
-              pressed && !isZero && styles.resetPressed,
+              styles.square,
+              styles.plusButton,
+              pressed && styles.pressed,
             ]}
           >
-            <Text style={styles.resetText}>Сбросить</Text>
+            <Ionicons name="add" size={26} color={colors.white} />
           </Pressable>
         </View>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Сбросить счётчик"
+          onPress={handleReset}
+          disabled={isZero}
+          style={({ pressed }) => [
+            styles.resetButton,
+            isZero && styles.disabled,
+            pressed && !isZero && styles.resetPressed,
+          ]}
+        >
+          <Text style={styles.resetText}>Сбросить</Text>
+        </Pressable>
       </View>
     </View>
   );
@@ -86,83 +82,56 @@ const styles = StyleSheet.create({
   },
   content: {
     width: '100%',
-    maxWidth: 420,
+    maxWidth: 430,
     alignSelf: 'center',
-  },
-  card: {
-    width: '100%',
     alignItems: 'center',
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.xl,
-    paddingBottom: spacing.xxl,
-    borderRadius: radius.xl,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    ...shadows.card,
-  },
-  caption: {
-    fontFamily: fonts.semibold,
-    fontSize: 11,
-    letterSpacing: 1.4,
-    textTransform: 'uppercase',
-    color: colors.textMuted,
   },
   count: {
-    fontFamily: fonts.extraBold,
-    fontSize: 88,
-    lineHeight: 104,
+    fontFamily: fonts.bold,
+    fontSize: 72,
+    lineHeight: 72,
+    letterSpacing: -0.05 * 72,
     color: colors.text,
     fontVariant: ['tabular-nums'],
     includeFontPadding: false,
+    textAlign: 'center',
   },
   controls: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xl,
-    marginTop: spacing.sm,
+    gap: spacing.md,
+    marginTop: 26,
   },
-  circle: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+  square: {
+    width: 56,
+    height: 56,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  minusButton: {
-    backgroundColor: colors.surfaceMuted,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
   plusButton: {
+    borderColor: colors.primary,
     backgroundColor: colors.primary,
-    ...shadows.floating,
   },
   pressed: {
-    opacity: 0.85,
-    transform: [{ scale: 0.94 }],
+    opacity: 0.8,
   },
   disabled: {
     opacity: 0.35,
   },
   resetButton: {
-    width: '100%',
-    minHeight: 46,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: spacing.xl,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    marginTop: 20,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
   },
   resetPressed: {
-    opacity: 0.9,
-    backgroundColor: colors.surfaceMuted,
+    opacity: 0.6,
   },
   resetText: {
     fontFamily: fonts.semibold,
-    fontSize: 14,
+    fontSize: 13,
     color: colors.primary,
   },
 });

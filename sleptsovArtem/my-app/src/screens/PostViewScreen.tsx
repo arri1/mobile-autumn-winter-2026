@@ -9,10 +9,9 @@ import {
   ScrollView,
   StyleSheet,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { getPost, deletePost, Post } from '../api';
-import { colors, fonts, radius, shadows, spacing } from '../theme';
+import { colors, fonts, radius, spacing } from '../theme';
 
 function confirmDelete(onConfirm: () => void) {
   if (Platform.OS === 'web') {
@@ -85,11 +84,6 @@ export default function PostViewScreen({ route, navigation }: any) {
   if (error || !post) {
     return (
       <View style={styles.center}>
-        <Ionicons
-          name="alert-circle-outline"
-          size={34}
-          color={colors.danger}
-        />
         <Text style={styles.error}>{error ?? 'Пост не найден'}</Text>
         <Pressable
           accessibilityRole="button"
@@ -158,9 +152,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   container: {
-    padding: spacing.lg,
+    padding: 20,
     paddingBottom: spacing.xxl,
-    gap: spacing.md,
+    gap: 12,
   },
   center: {
     flex: 1,
@@ -170,34 +164,34 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   card: {
-    padding: spacing.xl,
-    borderRadius: radius.xl,
+    padding: 18,
+    borderRadius: radius.lg,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    ...shadows.card,
   },
   title: {
     fontFamily: fonts.bold,
-    fontSize: 23,
-    lineHeight: 30,
+    fontSize: 22,
+    lineHeight: 29,
+    letterSpacing: -0.3,
     color: colors.text,
   },
   date: {
-    marginTop: 6,
+    marginTop: 4,
     fontFamily: fonts.regular,
-    fontSize: 12,
+    fontSize: 11,
     color: colors.textSoft,
   },
   divider: {
     height: 1,
-    backgroundColor: colors.border,
     marginVertical: spacing.lg,
+    backgroundColor: colors.border,
   },
   content: {
     fontFamily: fonts.regular,
-    fontSize: 16,
-    lineHeight: 26,
+    fontSize: 15,
+    lineHeight: 24,
     color: colors.text,
   },
   actions: {
@@ -206,7 +200,7 @@ const styles = StyleSheet.create({
   },
   editButton: {
     flex: 1,
-    minHeight: 48,
+    minHeight: 46,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.md,
@@ -214,7 +208,7 @@ const styles = StyleSheet.create({
   },
   deleteButton: {
     flex: 1,
-    minHeight: 48,
+    minHeight: 46,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.md,
@@ -222,7 +216,6 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.85,
-    transform: [{ scale: 0.98 }],
   },
   disabled: {
     opacity: 0.6,
@@ -239,7 +232,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   error: {
-    marginTop: spacing.md,
     marginBottom: spacing.lg,
     textAlign: 'center',
     fontFamily: fonts.regular,

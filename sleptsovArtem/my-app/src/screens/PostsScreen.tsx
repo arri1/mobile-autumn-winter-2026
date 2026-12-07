@@ -11,6 +11,28 @@ import { getPosts, Post } from '../api';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { colors, fonts, radius, spacing } from '../theme';
 
+function pad(value: number) {
+  return String(value).padStart(2, '0');
+}
+
+function formatPostDate(value: string) {
+  const date = new Date(value);
+  return `${pad(date.getDate())}.${pad(date.getMonth() + 1)} · ${pad(
+    date.getHours()
+  )}:${pad(date.getMinutes())}`;
+}
+
+function postsCountLabel(count: number) {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+
+  if (mod10 === 1 && mod100 !== 11) return `${count} запись`;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) {
+    return `${count} записи`;
+  }
+  return `${count} записей`;
+}
+
 export default function PostsScreen() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
@@ -86,6 +108,11 @@ export default function PostsScreen() {
         styles.list,
         posts.length === 0 && styles.listEmpty,
       ]}
+      ListHeaderComponent={
+        posts.length > 0 ? (
+          <Text style={styles.count}>{postsCountLabel(posts.length)}</Text>
+        ) : undefined
+      }
       ListEmptyComponent={
         <View style={styles.emptyWrap}>
           <Text style={styles.emptyTitle}>Постов пока нет</Text>
@@ -104,14 +131,14 @@ export default function PostsScreen() {
           ]}
           onPress={() => navigation.navigate('PostView', { id: item.id })}
         >
-          <Text style={styles.title} numberOfLines={2}>
-            {item.title}
-          </Text>
-          <Text style={styles.content} numberOfLines={3}>
+          <View style={styles.cardTop}>
+            <Text style={styles.title} numberOfLines={2}>
+              {item.title}
+            </Text>
+            <Text style={styles.date}>{formatPostDate(item.created_at)}</Text>
+          </View>
+          <Text style={styles.content} numberOfLines={2}>
             {item.content}
-          </Text>
-          <Text style={styles.date}>
-            {new Date(item.created_at).toLocaleString('ru-RU')}
           </Text>
         </Pressable>
       )}
@@ -129,7 +156,7 @@ const styles = StyleSheet.create({
   },
   headerButtonText: {
     fontFamily: fonts.semibold,
-    fontSize: 14,
+    fontSize: 13,
     color: colors.primary,
   },
   center: {
@@ -147,15 +174,21 @@ const styles = StyleSheet.create({
   },
   list: {
     padding: spacing.lg,
-    gap: spacing.md,
+    gap: 10,
     paddingBottom: spacing.xxl,
   },
   listEmpty: {
     flexGrow: 1,
     justifyContent: 'center',
   },
+  count: {
+    marginBottom: 10,
+    fontFamily: fonts.regular,
+    fontSize: 11,
+    color: colors.textMuted,
+  },
   card: {
-    padding: spacing.lg,
+    padding: 14,
     borderRadius: radius.md,
     backgroundColor: colors.surface,
     borderWidth: 1,
@@ -164,24 +197,32 @@ const styles = StyleSheet.create({
   cardPressed: {
     backgroundColor: colors.surfaceMuted,
   },
+  cardTop: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
   title: {
-    fontFamily: fonts.bold,
-    fontSize: 16,
-    lineHeight: 22,
+    flex: 1,
+    fontFamily: fonts.semibold,
+    fontSize: 15,
+    lineHeight: 20,
     color: colors.text,
   },
-  content: {
-    marginTop: 6,
-    fontFamily: fonts.regular,
-    fontSize: 14,
-    lineHeight: 21,
-    color: colors.textMuted,
-  },
   date: {
-    marginTop: spacing.md,
+    flexShrink: 0,
+    marginTop: 1,
     fontFamily: fonts.regular,
-    fontSize: 11,
+    fontSize: 10,
     color: colors.textSoft,
+  },
+  content: {
+    marginTop: 5,
+    fontFamily: fonts.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.textMuted,
   },
   emptyWrap: {
     alignItems: 'center',

@@ -11,7 +11,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { createPost, updatePost, Post } from '../api';
-import { colors, fonts, radius, shadows, spacing } from '../theme';
+import { colors, fonts, radius, spacing } from '../theme';
 
 type Field = 'title' | 'content';
 
@@ -66,7 +66,10 @@ export default function CreatePostScreen({ route, navigation }: any) {
               focusedField === 'title' && styles.inputFocused,
             ]}
             value={title}
-            onChangeText={setTitle}
+            onChangeText={value => {
+              setTitle(value);
+              setError(null);
+            }}
             onFocus={() => setFocusedField('title')}
             onBlur={() => setFocusedField(null)}
             placeholder="Введите заголовок"
@@ -84,7 +87,10 @@ export default function CreatePostScreen({ route, navigation }: any) {
               focusedField === 'content' && styles.inputFocused,
             ]}
             value={content}
-            onChangeText={setContent}
+            onChangeText={value => {
+              setContent(value);
+              setError(null);
+            }}
             onFocus={() => setFocusedField('content')}
             onBlur={() => setFocusedField(null)}
             placeholder="Введите текст поста"
@@ -131,39 +137,38 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   container: {
-    padding: spacing.lg,
+    padding: 20,
     paddingBottom: spacing.xxl,
   },
   card: {
     width: '100%',
-    maxWidth: 480,
+    maxWidth: 430,
     alignSelf: 'center',
-    padding: spacing.xl,
-    borderRadius: radius.xl,
+    padding: 20,
+    borderRadius: radius.lg,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    ...shadows.card,
   },
   label: {
+    marginBottom: 6,
     fontFamily: fonts.semibold,
-    fontSize: 13,
+    fontSize: 12,
     color: colors.textMuted,
-    marginBottom: spacing.sm,
   },
   labelSpaced: {
-    marginTop: spacing.lg,
+    marginTop: 14,
   },
   input: {
-    minHeight: 50,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderRadius: radius.md,
+    minHeight: 46,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: colors.background,
     fontFamily: fonts.regular,
-    fontSize: 16,
+    fontSize: 15,
     color: colors.text,
   },
   inputFocused: {
@@ -171,34 +176,29 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   multiline: {
-    minHeight: 180,
-    lineHeight: 24,
+    minHeight: 170,
+    lineHeight: 22,
   },
   error: {
     marginTop: spacing.md,
     fontFamily: fonts.regular,
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: 12,
+    lineHeight: 17,
     color: colors.danger,
   },
   button: {
-    minHeight: 50,
-    marginTop: spacing.xl,
+    minHeight: 48,
+    marginTop: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: spacing.md,
     borderRadius: radius.md,
     backgroundColor: colors.primary,
-    ...shadows.floating,
   },
   buttonPressed: {
     backgroundColor: colors.primaryPressed,
-    transform: [{ scale: 0.99 }],
   },
   buttonDisabled: {
     opacity: 0.6,
-    shadowOpacity: 0,
-    elevation: 0,
   },
   buttonText: {
     color: colors.white,

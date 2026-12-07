@@ -16,6 +16,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 
 import { colors, fonts } from './src/theme';
+import { AuthProvider, useAuth } from './src/auth/AuthContext';
 import LoginScreen from './src/screens/LoginScreen';
 import RegisterScreen from './src/screens/RegisterScreen';
 import WelcomeScreen from './src/screens/WelcomeScreen';
@@ -29,7 +30,7 @@ import AboutScreen from './src/screens/AboutScreen';
 
 const Tab = createBottomTabNavigator();
 const PostStack = createNativeStackNavigator();
-const RootStack = createNativeStackNavigator();
+const AuthStack = createNativeStackNavigator();
 
 type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -59,12 +60,16 @@ const navigationTheme = {
 };
 
 const headerOptions = {
-  headerStyle: { backgroundColor: colors.background },
+  headerStyle: {
+    backgroundColor: colors.background,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
   headerShadowVisible: false,
   headerTitleAlign: 'left' as const,
   headerTitleStyle: {
     fontFamily: fonts.bold,
-    fontSize: 18,
+    fontSize: 20,
     color: colors.text,
   },
   headerTintColor: colors.text,
@@ -109,20 +114,19 @@ function MainTabs() {
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
-          borderTopWidth: StyleSheet.hairlineWidth,
+          borderTopWidth: 1,
           paddingTop: 6,
         },
         tabBarLabelStyle: {
-          fontFamily: fonts.semibold,
-          fontSize: 11,
-          letterSpacing: 0.1,
+          fontFamily: fonts.medium,
+          fontSize: 10,
         },
         tabBarIcon: ({ focused, color }) => {
           const icon = TAB_ICONS[route.name];
           return (
             <Ionicons
               name={focused ? icon.active : icon.inactive}
-              size={22}
+              size={20}
               color={color}
             />
           );
@@ -167,6 +171,26 @@ function MainTabs() {
   );
 }
 
+function AuthStackScreen() {
+  return (
+    <AuthStack.Navigator
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: colors.background },
+      }}
+    >
+      <AuthStack.Screen name="Login" component={LoginScreen} />
+      <AuthStack.Screen name="Register" component={RegisterScreen} />
+    </AuthStack.Navigator>
+  );
+}
+
+function RootNavigator() {
+  const { user } = useAuth();
+
+  return user ? <MainTabs /> : <AuthStackScreen />;
+}
+
 export default function App() {
   const [fontsLoaded, fontError] = useFonts({
     Manrope_400Regular,
@@ -189,19 +213,11 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
-      <NavigationContainer theme={navigationTheme}>
-        <RootStack.Navigator
-          initialRouteName="Login"
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: colors.background },
-          }}
-        >
-          <RootStack.Screen name="Login" component={LoginScreen} />
-          <RootStack.Screen name="Register" component={RegisterScreen} />
-          <RootStack.Screen name="Main" component={MainTabs} />
-        </RootStack.Navigator>
-      </NavigationContainer>
+      <AuthProvider>
+        <NavigationContainer theme={navigationTheme}>
+          <RootNavigator />
+        </NavigationContainer>
+      </AuthProvider>
     </SafeAreaProvider>
   );
 }
