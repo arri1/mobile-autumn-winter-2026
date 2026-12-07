@@ -10,6 +10,7 @@ import FakeLoadTab from './screens/FakeLoadTab';
 import PostsTab from './screens/PostsTab';
 import PostViewTab from './screens/PostViewTab';
 import PostFormTab from './screens/PostFormTab';
+import AuthTab from './screens/AuthTab';
 import PlaceholderTab from './screens/PlaceholderTab';
 
 const Tab = createBottomTabNavigator();
@@ -51,6 +52,7 @@ export default function App() {
         <Tab.Screen name="Name" component={NameTab} />
         <Tab.Screen name="Timer" component={TimerTab} />
         <Tab.Screen name="Load" component={FakeLoadTab} />
+        <Tab.Screen name="Auth" component={AuthTab} />
         <Tab.Screen name="Posts" component={PostsStack} options={{ headerShown: false }}
         />
         <Tab.Screen name="About" component={PlaceholderTab} />
