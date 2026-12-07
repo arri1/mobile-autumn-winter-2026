@@ -6,7 +6,7 @@ import PlaceholderScreen from './screens/PlaceholderScreen';
 import CounterScreen from './screens/CounterScreen';
 import TimerScreen from './screens/TimerScreen';
 import PostsStack from './PostsStack';
-import PostsScreen from './screens/PostsScreen'
+import AuthScreen from './screens/AuthScreen'
 
 const Tab = createBottomTabNavigator();
 
@@ -31,6 +31,9 @@ export default function App() {
             else if (route.name === 'Posts') {
               iconName = focused ? 'albums' : 'albums-outline';
             }
+            else if(route.name==='Login'){
+              iconName = focused ? 'person-circle' : 'person-circle-outline'
+            }
             return <Ionicons name={iconName} size={size} color={color} />;
           },
           tabBarActiveTintColor: 'tomato',
@@ -42,6 +45,7 @@ export default function App() {
         <Tab.Screen name="Counter" component={CounterScreen} />
         <Tab.Screen name="Timer" component={TimerScreen} />
         <Tab.Screen name="Posts" component={PostsStack} options={{ headerShown: false }} />
+        <Tab.Screen name="Login" component={AuthScreen} options={{ title: 'Account' }}/>
       </Tab.Navigator>
     </NavigationContainer>
   );
