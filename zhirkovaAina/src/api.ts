@@ -49,3 +49,31 @@ export function updatePost(id: number, data: PostInput): Promise<Post> {
 export function deletePost(id: number): Promise<void> {
   return request<void>(`/posts/${id}`, { method: 'DELETE' });
 }
+
+export type AuthResponse = {
+  token: string;
+  user: { name: string; email: string };
+};
+
+export async function loginApi(email: string, password: string): Promise<AuthResponse> {
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+  
+  if (!email.includes('@')) throw new Error('Некорректный email');
+  if (password.length < 4) throw new Error('Пароль должен быть больше 4 символов');
+
+  return { 
+    token: 'fake-jwt-token-123', 
+    user: { name: email.split('@')[0], email } 
+  };
+}
+
+export async function registerApi(name: string, email: string, password: string): Promise<AuthResponse> {
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+  
+  if (password.length < 4) throw new Error('Пароль слишком короткий');
+
+  return { 
+    token: 'fake-jwt-token-123', 
+    user: { name, email } 
+  };
+}
