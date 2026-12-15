@@ -1,3 +1,4 @@
+import { colors, radius, shadows, spacing } from '../../theme';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -13,7 +14,9 @@ export default function Counter() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.count}>{count}</Text>
+      <View style={styles.card}>
+      <Text style={styles.caption}>Текущее значение</Text>
+      <Text style={styles.count} numberOfLines={1} adjustsFontSizeToFit>{count}</Text>
 
       <View style={styles.row}>
         <Pressable
@@ -45,8 +48,9 @@ export default function Counter() {
         style={({ pressed }) => [styles.resetButton, pressed && styles.buttonPressed]}
         accessibilityRole="button"
       >
-        <Text style={styles.resetText}>Reset</Text>
+        <Text style={styles.resetText}>Сбросить</Text>
       </Pressable>
+      </View>
     </View>
   );
 }
@@ -54,15 +58,21 @@ export default function Counter() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: colors.background,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
   },
+  card: {
+    width: '100%', maxWidth: 430, alignItems: 'center', padding: spacing.xl,
+    backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 1,
+    borderColor: colors.border, ...shadows.card,
+  },
+  caption: { color: colors.textMuted, fontWeight: '600', fontSize: 14 },
   count: {
     fontSize: 72,
     fontWeight: '700',
-    color: '#111',
+    color: colors.text,
     marginBottom: 32,
   },
   row: {
@@ -74,18 +84,18 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: '#4630EB',
+    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   buttonDisabled: {
-    backgroundColor: '#C9C3F5',
+    backgroundColor: colors.surfaceStrong,
   },
   buttonPressed: {
     opacity: 0.8,
   },
   buttonText: {
-    color: '#fff',
+    color: colors.white,
     fontSize: 32,
     fontWeight: '600',
   },
@@ -94,10 +104,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 32,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#4630EB',
+    borderColor: colors.primary,
   },
   resetText: {
-    color: '#4630EB',
+    color: colors.primary,
     fontSize: 17,
     fontWeight: '600',
   },
