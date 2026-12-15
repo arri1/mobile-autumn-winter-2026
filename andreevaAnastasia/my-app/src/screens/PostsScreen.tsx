@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect , useNavigation } from '@react-navigation/native';
+import { TextInput , ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ui } from '../ui';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { getPosts, Post } from '../api';
 import type { PostsStackParamList } from './PostsStack';
@@ -12,27 +13,35 @@ export default function PostsScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function load() {
+  const [query, setQuery] = useState('');
+  const ticket = useRef(0);
+  const term = query.trim().toLowerCase();
+  const filtered = posts.filter(p => [p.title, p.content].some(value => value.toLowerCase().includes(term)));
+  const load = useCallback(async () => {
+    const current = ++ticket.current;
     setError(null);
     try {
       const data = await getPosts();
-      setPosts(data);
+      if (current === ticket.current) setPosts(data);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Не удалось загрузить');
+      if (current === ticket.current) setError(e instanceof Error ? e.message : 'Не удалось загрузить');
     } finally {
-      setLoading(false);
+      if (current === ticket.current) { setLoading(false); setRefreshing(false); }
     }
-  }
-
-  async function refresh() {
-    setRefreshing(true);
-    await load();
-    setRefreshing(false);
-  }
-
-  useEffect(() => {
-    load();
   }, []);
+
+  useFocusEffect(useCallback(() => {
+    load();
+    return () => { ticket.current++; };
+  }, [load]));
+
+  useLayoutEffect(() => {
+    navigation.setOptions({ headerRight: () => (
+      <Pressable accessibilityRole="button" style={{ padding: 12 }} onPress={() => navigation.navigate('Editor')}>
+        <Text style={{ color: '#111', fontWeight: '600', fontSize: 15 }}>+ Новый</Text>
+      </Pressable>
+    ) });
+  }, [navigation]);
 
   if (loading) {
     return (
@@ -61,12 +70,14 @@ export default function PostsScreen() {
 
   return (
     <FlatList
-      data={posts}
+      data={filtered}
+      keyboardShouldPersistTaps="handled"
+      ListHeaderComponent={<TextInput style={ui.input} placeholder="Поиск по постам" value={query} onChangeText={setQuery} />}
       keyExtractor={(item) => String(item.id)}
       contentContainerStyle={styles.list}
       refreshing={refreshing}
-      onRefresh={refresh}
-      ListEmptyComponent={<Text style={styles.empty}>Постов нет</Text>}
+      onRefresh={() => { setRefreshing(true); load(); }}
+      ListEmptyComponent={<Text style={styles.empty}>{term ? 'Ничего не найдено' : 'Постов нет'}</Text>}
       renderItem={({ item }) => (
         <Pressable
           style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
@@ -92,6 +103,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
   },
   list: {
+    width: '100%', maxWidth: 720, alignSelf: 'center',
     padding: 16,
     gap: 12,
   },

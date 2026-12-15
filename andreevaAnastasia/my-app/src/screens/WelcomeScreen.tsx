@@ -1,30 +1,66 @@
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useNavigation, type NavigationProp } from '@react-navigation/native';
+import type { Routes } from '../../App';
+import { useSession } from '../session';
+import { Platform, ScrollView , Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+
 
 export default function WelcomeScreen() {
+  const navigation = useNavigation<NavigationProp<Routes>>();
+  const { name } = useSession();
+  const links = [
+    ['Name', 'Приветствие', 'hand-left-outline'],
+    ['Counter', 'Счётчик', 'add-circle-outline'],
+    ['Timer', 'Таймер', 'timer-outline'],
+    ['Posts', 'Посты', 'newspaper-outline'],
+  ] as const;
+
+  function start() {
+    if (Platform.OS === 'web') navigation.navigate('Name');
+    else Alert.alert('Поехали!', 'Начнём со знакомства?', [
+      { text: 'Позже', style: 'cancel' },
+      { text: 'Начать', onPress: () => navigation.navigate('Name') },
+    ]);
+  }
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Добро пожаловать</Text>
+    <ScrollView contentContainerStyle={styles.container}>
+      <Text style={styles.title}>{name.trim() ? 'Привет, ' + name.trim() + '!' : 'Добро пожаловать'}</Text>
       <Text style={styles.subtitle}>Анастасия Андреева · ФИИТ-23</Text>
       <Text style={styles.caption}>Мобильная разработка · СВФУ</Text>
       <Pressable
         style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
-        onPress={() => Alert.alert('Поехали!')}
+        accessibilityRole="button" onPress={start}
       >
         <Text style={styles.buttonText}>Начать</Text>
       </Pressable>
-    </View>
+      <View style={styles.links}>
+        {links.map(([route, label, icon]) => (
+          <Pressable key={route} accessibilityRole="button" accessibilityLabel={label}
+            style={({ pressed }) => [styles.link, pressed && styles.buttonPressed]}
+            onPress={() => navigation.navigate(route)}>
+            <Ionicons name={icon} size={22} color="#111" />
+            <Text style={styles.linkText}>{label}</Text>
+            <Ionicons name="chevron-forward" size={17} color="#666" />
+          </Pressable>
+        ))}
+      </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 24,
     backgroundColor: '#fff',
   },
+  links: { width: '100%', maxWidth: 420, gap: 10, marginTop: 24 },
+  link: { backgroundColor: '#f4f4f5', flexDirection: 'row', alignItems: 'center', padding: 16, gap: 14, borderRadius: 12 },
+  linkText: { flex: 1, fontSize: 16, color: '#111', fontWeight: '600' },
   title: {
+    textAlign: 'center', maxWidth: 460,
     fontSize: 28,
     fontWeight: '700',
     marginBottom: 8,
