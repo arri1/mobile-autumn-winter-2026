@@ -1,11 +1,19 @@
+import { useSession } from '../session';
+import { Button, ui } from '../ui';
 import { StyleSheet, Text, View } from 'react-native';
 
 export default function AboutScreen() {
+  const { session, logout } = useSession();
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Андреева Анастасия Тимуровна</Text>
       <Text style={styles.subtitle}>ФИИТ-23</Text>
       <Text style={styles.caption}>Мобильная разработка · СВФУ</Text>
+      <View style={[ui.form, { marginTop: 28, padding: 18, backgroundColor: '#f4f4f5', borderRadius: 12 }]}>
+        <Text style={ui.caption}>Аккаунт</Text>
+        <Text style={[styles.subtitle, { textAlign: 'center' }]}>{session?.login}</Text>
+        <Button label="Выйти" onPress={logout} />
+      </View>
     </View>
   );
 }
