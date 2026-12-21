@@ -10,6 +10,7 @@ import CounterScreen from './src/screens/CounterScreen';
 import NameScreen from './src/screens/NameScreen';
 import TimerScreen from './src/screens/TimerScreen';
 import PostsStack from './src/screens/PostsStack';
+import ChatScreen from './src/screens/ChatScreen';
 import AboutScreen from './src/screens/AboutScreen';
 
 const tabs = [
@@ -18,6 +19,7 @@ const tabs = [
   ['Name', 'Имя', 'person', NameScreen],
   ['Timer', 'Таймер', 'timer', TimerScreen],
   ['Posts', 'Посты', 'newspaper', PostsStack],
+  ['Chat', 'Chat', 'chatbubble', ChatScreen],
   ['About', 'О проекте', 'information-circle', AboutScreen],
 ] as const;
 export type Routes = Record<typeof tabs[number][0], undefined>;

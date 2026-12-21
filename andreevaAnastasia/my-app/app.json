@@ -3,6 +3,7 @@
     "name": "ФИИТ · Андреева · Курс",
     "slug": "fiit-andreeva",
     "version": "1.0.0",
+    "newArchEnabled": true,
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -33,7 +34,8 @@
           }
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      "llama.rn"
     ]
   }
 }
