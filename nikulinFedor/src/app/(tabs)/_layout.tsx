@@ -10,6 +10,7 @@ const tabs = [
   { route: 'campus', title: 'Кампус', icon: 'campus' },
   { route: 'labs', title: 'Лабы', icon: 'labs' },
   { route: 'posts', title: 'Посты', icon: 'posts' },
+  { route: 'chat', title: 'Чат', icon: 'chat' },
   { route: 'profile', title: 'Профиль', icon: 'profile' },
 ] as const;
 

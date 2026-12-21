@@ -49,6 +49,28 @@ export async function createPost(title: string, content: string, signal: AbortSi
   return post;
 }
 
+export async function updatePost(id: number, title: string, content: string, signal: AbortSignal): Promise<Post> {
+  const response = await fetch(`${baseUrl}/posts/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title, content }),
+    signal,
+  });
+  if (response.status === 404) throw new Error('Пост не найден. Обнови ленту и попробуй снова.');
+  if (response.status === 403) throw new Error('Изменять можно только свои посты.');
+  if (!response.ok) throw new Error(`Сервер вернул ошибку ${response.status}.`);
+  const post: unknown = await response.json().catch(() => null);
+  if (!isPost(post)) throw new Error('Сервер прислал неожиданный ответ после изменения поста.');
+  return post;
+}
+
+export async function deletePost(id: number, signal: AbortSignal): Promise<void> {
+  const response = await fetch(`${baseUrl}/posts/${id}`, { method: 'DELETE', signal });
+  if (response.status === 404) throw new Error('Пост уже удалён или не найден.');
+  if (response.status === 403) throw new Error('Удалять можно только свои посты.');
+  if (!response.ok) throw new Error(`Сервер вернул ошибку ${response.status}.`);
+}
+
 export function formatPostDate(value: string) {
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return 'Дата не указана';
