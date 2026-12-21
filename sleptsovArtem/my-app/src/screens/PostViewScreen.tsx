@@ -1,17 +1,15 @@
-import React, { useCallback, useState } from 'react';
+import React from 'react';
 import {
   View,
   Text,
-  ActivityIndicator,
   Pressable,
   Alert,
   Platform,
   ScrollView,
   StyleSheet,
 } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
-import { getPost, deletePost, Post } from '../api';
-import { colors, fonts, radius, spacing } from '../theme';
+import { usePostsStore } from '../store/postsStore';
+import { useColors, Palette, fonts, radius, spacing } from '../theme';
 
 function confirmDelete(onConfirm: () => void) {
   if (Platform.OS === 'web') {
@@ -25,47 +23,20 @@ function confirmDelete(onConfirm: () => void) {
 }
 
 export default function PostViewScreen({ route, navigation }: any) {
+  const colors = useColors();
+  const styles = React.useMemo(() => makeStyles(colors), [colors]);
   const id = route.params.id as number;
 
-  const [post, setPost] = useState<Post | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState(false);
-
-  useFocusEffect(
-    useCallback(() => {
-      let cancelled = false;
-
-      async function load() {
-        setError(null);
-        try {
-          const data = await getPost(id);
-          if (!cancelled) setPost(data);
-        } catch (e) {
-          if (!cancelled) {
-            setError(e instanceof Error ? e.message : 'Не удалось загрузить');
-          }
-        } finally {
-          if (!cancelled) setLoading(false);
-        }
-      }
-
-      load();
-
-      return () => {
-        cancelled = true;
-      };
-    }, [id])
-  );
+  const post = usePostsStore(s => s.posts.find(p => p.id === id));
+  const deletePost = usePostsStore(s => s.removePost);
 
   function handleDelete() {
     confirmDelete(async () => {
-      setDeleting(true);
       try {
-        await deletePost(id);
+        const pending = deletePost(id);
         navigation.goBack();
+        await pending;
       } catch (e) {
-        setDeleting(false);
         const msg = e instanceof Error ? e.message : 'Не удалось удалить';
         if (Platform.OS === 'web') (globalThis as any).alert(msg);
         else Alert.alert('Ошибка', msg);
@@ -73,18 +44,10 @@ export default function PostViewScreen({ route, navigation }: any) {
     });
   }
 
-  if (loading) {
+  if (!post) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </View>
-    );
-  }
-
-  if (error || !post) {
-    return (
-      <View style={styles.center}>
-        <Text style={styles.error}>{error ?? 'Пост не найден'}</Text>
+        <Text style={styles.error}>Пост не найден</Text>
         <Pressable
           accessibilityRole="button"
           style={styles.button}
@@ -119,8 +82,7 @@ export default function PostViewScreen({ route, navigation }: any) {
             styles.editButton,
             pressed && styles.pressed,
           ]}
-          onPress={() => navigation.navigate('CreatePost', { post })}
-          disabled={deleting}
+          onPress={() => navigation.navigate('CreatePost', { id })}
         >
           <Text style={styles.buttonText}>Редактировать</Text>
         </Pressable>
@@ -130,23 +92,17 @@ export default function PostViewScreen({ route, navigation }: any) {
           style={({ pressed }) => [
             styles.deleteButton,
             pressed && styles.pressed,
-            deleting && styles.disabled,
           ]}
           onPress={handleDelete}
-          disabled={deleting}
         >
-          {deleting ? (
-            <ActivityIndicator color={colors.white} />
-          ) : (
-            <Text style={styles.buttonText}>Удалить</Text>
-          )}
+          <Text style={styles.buttonText}>Удалить</Text>
         </Pressable>
       </View>
     </ScrollView>
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.background,
@@ -217,9 +173,6 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.85,
   },
-  disabled: {
-    opacity: 0.6,
-  },
   button: {
     backgroundColor: colors.primary,
     paddingHorizontal: spacing.xl,
@@ -227,7 +180,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
   },
   buttonText: {
-    color: colors.white,
+    color: colors.onPrimary,
     fontFamily: fonts.semibold,
     fontSize: 14,
   },

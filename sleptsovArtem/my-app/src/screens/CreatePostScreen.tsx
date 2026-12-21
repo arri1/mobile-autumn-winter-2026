@@ -10,13 +10,17 @@ import {
   Platform,
   StyleSheet,
 } from 'react-native';
-import { createPost, updatePost, Post } from '../api';
-import { colors, fonts, radius, spacing } from '../theme';
+import { usePostsStore } from '../store/postsStore';
+import { useColors, Palette, fonts, radius, spacing } from '../theme';
 
 type Field = 'title' | 'content';
 
 export default function CreatePostScreen({ route, navigation }: any) {
-  const editing: Post | undefined = route.params?.post;
+  const colors = useColors();
+  const styles = React.useMemo(() => makeStyles(colors), [colors]);
+  const editing = usePostsStore(s => s.posts.find(p => p.id === route.params?.id));
+  const createPost = usePostsStore(s => s.addPost);
+  const updatePost = usePostsStore(s => s.updatePost);
 
   const [title, setTitle] = useState(editing?.title ?? '');
   const [content, setContent] = useState(editing?.content ?? '');
@@ -114,7 +118,7 @@ export default function CreatePostScreen({ route, navigation }: any) {
             disabled={saving}
           >
             {saving ? (
-              <ActivityIndicator color={colors.white} />
+              <ActivityIndicator color={colors.onPrimary} />
             ) : (
               <Text style={styles.buttonText}>
                 {editing ? 'Сохранить' : 'Опубликовать'}
@@ -127,7 +131,7 @@ export default function CreatePostScreen({ route, navigation }: any) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   flex: {
     flex: 1,
     backgroundColor: colors.background,
@@ -201,7 +205,7 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   buttonText: {
-    color: colors.white,
+    color: colors.onPrimary,
     fontFamily: fonts.semibold,
     fontSize: 15,
   },

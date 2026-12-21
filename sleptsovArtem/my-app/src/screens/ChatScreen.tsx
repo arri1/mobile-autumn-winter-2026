@@ -1,19 +1,25 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, ToastAndroid, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import Storage from '@react-native-async-storage/async-storage';
+import { createChatStore } from '../store/chatStore';
 import * as Clipboard from 'expo-clipboard';
-import { useAuth } from '../auth/AuthContext';
+import { useAuthStore } from '../store/authStore';
 import { answer, Message, prepare } from '../ai/gemma';
-import { colors as c, fonts } from '../theme';
+import { useColors, Palette, fonts } from '../theme';
 
 export default function ChatScreen() {
-  const { user } = useAuth();
+  const user = useAuthStore(s => s.user);
   return user ? <Conversation key={user.id} storageKey={'gemma:' + user.id} /> : null;
 }
 
 function Conversation({ storageKey }: { storageKey: string }) {
-  const [history, setHistory] = useState<Message[]>([]);
+  const c = useColors();
+  const s = React.useMemo(() => makeStyles(c), [c]);
+  const [useChat] = useState(() => createChatStore(storageKey));
+  const saved = useChat(state => state.history);
+  const commit = useChat(state => state.save);
+  const [draft, setDraft] = useState<Message[] | null>(null);
+  const history = draft ?? saved;
   const [input, setInput] = useState('');
   const [status, setStatus] = useState('Проверка модели…');
   const [error, setError] = useState('');
@@ -27,10 +33,10 @@ function Conversation({ storageKey }: { storageKey: string }) {
     let active = true;
     setError('');
     setStatus('Проверка модели…');
-    Promise.all([Storage.getItem(storageKey), prepare(s => active && setStatus(s))])
-      .then(([saved]) => {
+    Promise.all([useChat.persist.rehydrate(), prepare(s => active && setStatus(s))])
+      .then(() => {
+        if (!useChat.persist.hasHydrated()) throw new Error('Не удалось прочитать историю');
         if (!active) return;
-        setHistory(JSON.parse(saved ?? '[]'));
         setStatus('Готова');
       }).catch(e => active && setError(String(e)));
     return () => {
@@ -38,11 +44,11 @@ function Conversation({ storageKey }: { storageKey: string }) {
       current.current?.abort();
       current.current = null;
     };
-  }, [storageKey, attempt]);
+  }, [useChat, attempt]);
 
   function save(items: Message[]) {
-    setHistory(items);
-    Storage.setItem(storageKey, JSON.stringify(items)).catch(() =>
+    setDraft(null);
+    commit(items).catch(() =>
       ToastAndroid.show('Не удалось сохранить историю', ToastAndroid.LONG));
   }
 
@@ -54,12 +60,12 @@ function Conversation({ storageKey }: { storageKey: string }) {
     setInput('');
     const messages: Message[] = [...history, { role: 'user', content: input.trim() }];
     let reply: Message = { role: 'assistant', content: '' };
-    setHistory([...messages, reply]);
+    setDraft([...messages, reply]);
     try {
       await answer(messages, controller.signal, content => {
         if (controller.signal.aborted) return;
         reply = { role: 'assistant', content };
-        setHistory([...messages, reply]);
+        setDraft([...messages, reply]);
       });
     } catch (e) {
       if (!controller.signal.aborted) reply = { role: 'assistant', error: true, content: String(e) };
@@ -97,7 +103,7 @@ function Conversation({ storageKey }: { storageKey: string }) {
       ListEmptyComponent={<View style={{ marginVertical: 'auto', gap: 12 }}>
         <Text style={[s.title, { fontSize: 24 }]}>{error ? 'Не удалось открыть чат' : 'Чем могу помочь?'}</Text>
         {error ? <>
-          <Text numberOfLines={5}>{error}</Text>
+          <Text style={s.text} numberOfLines={5}>{error}</Text>
           <Pressable style={s.bubble} onPress={() => retry(n => n + 1)}><Text style={s.text}>Повторить</Text></Pressable>
         </> : ready ? ['Что такое React Native?', 'Придумай название для кафе'].map(q =>
           <Pressable key={q} style={s.bubble} onPress={() => setInput(q)}><Text style={s.text}>{q}</Text></Pressable>
@@ -109,7 +115,7 @@ function Conversation({ storageKey }: { storageKey: string }) {
           await Clipboard.setStringAsync(item.content);
           ToastAndroid.show('Скопировано', ToastAndroid.SHORT);
         }}>
-          <Text style={[s.text, { color: mine ? c.white : item.error ? c.danger : c.text }]}>{item.content || '…'}</Text>
+          <Text style={[s.text, { color: mine ? c.onPrimary : item.error ? c.danger : c.text }]}>{item.content || '…'}</Text>
         </Pressable>;
       }} />
     <View style={s.row}>
@@ -118,13 +124,13 @@ function Conversation({ storageKey }: { storageKey: string }) {
       <Pressable accessibilityLabel={busy ? 'Остановить' : 'Отправить'} disabled={!busy && (!ready || !input.trim())}
         onPress={() => busy ? current.current?.abort() : send()}
         style={[s.button, !busy && (!ready || !input.trim()) && { opacity: 0.4 }]}>
-        <Ionicons name={busy ? 'stop' : 'arrow-up'} size={22} color={c.white} />
+        <Ionicons name={busy ? 'stop' : 'arrow-up'} size={22} color={c.onPrimary} />
       </Pressable>
     </View>
   </View>;
 }
 
-const s = StyleSheet.create({
+const makeStyles = (c: Palette) => StyleSheet.create({
   page: { flex: 1, backgroundColor: c.background },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, backgroundColor: c.surface },
   title: { fontFamily: fonts.bold, fontSize: 17, color: c.text },
