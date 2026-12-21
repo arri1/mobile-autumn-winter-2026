@@ -1,9 +1,8 @@
 // Клиент API курса (go-server). Swagger: http://185.233.185.109:8080/swagger/index.html
 const BASE_URL = 'http://185.233.185.109:8080/api/v1';
 
-// База общая на всю группу: свои посты помечаю фамилией в заголовке
-// и редактирую/удаляю только их.
-export const AUTHOR_TAG = 'Свинобоев';
+// база общая на всю группу, свои посты отличаю по фамилии в заголовке
+export const MY_SURNAME = 'Свинобоев';
 
 export type Post = {
   id: number;
@@ -61,12 +60,14 @@ export function updatePost(id: number, input: PostInput): Promise<Post> {
   });
 }
 
-export function deletePost(id: number): Promise<void> {
-  return request<void>(`/posts/${id}`, { method: 'DELETE' });
+// сервер отвечает 204 без тела, поэтому res.json() тут не вызываю
+export async function deletePost(id: number): Promise<void> {
+  const res = await fetch(`${BASE_URL}/posts/${id}`, { method: 'DELETE' });
+  if (!res.ok) throw new Error(`Ошибка ${res.status}`);
 }
 
-export function isMyPost(post: Post): boolean {
-  return post.title.includes(AUTHOR_TAG);
+export function isMine(post: Post): boolean {
+  return post.title.toLowerCase().includes(MY_SURNAME.toLowerCase());
 }
 
 export function formatDate(iso: string): string {

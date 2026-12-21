@@ -46,3 +46,21 @@ UI: число по центру; кнопки Increment / Decrement / Reset.
 - [x] Лаба useEffect: таймер / фейк-список (`SPECS/lab-useeffect.md`)
 - [x] Просмотр списка постов (`SPECS/lab-posts.md`)
 - [x] Просмотр одного поста (`SPECS/lab-post-view.md`)
+
+## Пара 5
+
+- [x] PUT поста (`updatePost` в api.ts)
+- [x] EditPostScreen: поля заполнены → сохранение
+- [x] DELETE своего поста (`deletePost`, Alert «Точно удалить?»)
+- [x] Кнопки «Изменить» / «Удалить»
+- [x] После правки и удаления список обновляется
+- Чем пользовался (ИИ / сам): Gemini
+
+## Пара 6
+
+- [x] Dev client: `expo run:ios`, plugin llama.rn, New Architecture
+- [x] Полифиллы для AI SDK
+- [x] ChatScreen: автозагрузка Llama (Qwen 0.5B)
+- [x] streamText + fallback generateText
+- [x] SPECS/lab-chat-llama.md
+- Чем пользовался (ИИ / сам): Gemini
