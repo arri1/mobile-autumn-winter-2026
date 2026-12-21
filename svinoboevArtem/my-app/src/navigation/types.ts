@@ -12,5 +12,6 @@ export type TabParamList = {
   Name: undefined;
   Timer: undefined;
   Posts: NavigatorScreenParams<PostsStackParamList>;
+  Chat: undefined;
   About: undefined;
 };
