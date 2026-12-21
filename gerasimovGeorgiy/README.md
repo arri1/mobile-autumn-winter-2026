@@ -12,6 +12,7 @@
 - [Пара 4](curs/para4) — создание поста (`POST`)
 - [Пара 5](curs/para5) — правка и удаление поста (`PUT` / `DELETE`)
 - [Пара 6](curs/para6) — on-device LLM (Apple FM + Llama Chat)
+- [Пара 7](curs/para7) — store на Zustand (`useAuthStore` + `usePostsStore`)
 
 Не копируй материалы себе в папку. Читай задание здесь, делай работу **в своей** папке `фамилияИмя`.
 
@@ -26,7 +27,7 @@
 gerasimovGeorgiy/
 ├── README.md
 ├── curs/                 # задания по парам
-│   ├── para1/ … para6/
+│   ├── para1/ … para7/
 ├── go-server/            # git submodule → arri1/go-server
 └── mobile-app/           # Expo-проект
     ├── .cursor/          # правила для Cursor
