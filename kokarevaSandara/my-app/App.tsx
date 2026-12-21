@@ -2,6 +2,12 @@ import { ActivityIndicator, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
+import 'web-streams-polyfill/polyfill';
+import structuredClone from '@ungap/structured-clone';
+
+if (!('structuredClone' in globalThis)) {
+  (globalThis as any).structuredClone = structuredClone;
+}
 import WelcomeScreen from './screens/WelcomeScreen';
 import PlaceholderScreen from './screens/PlaceholderScreen';
 import CounterScreen from './screens/CounterScreen';
@@ -9,6 +15,7 @@ import TimerScreen from './screens/TimerScreen';
 import PostsStack from './PostsStack';
 import AuthScreen from './screens/AuthScreen';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
+import ChatScreen from './screens/Chat/ChatScreen';
 
 const Tab = createBottomTabNavigator();
 
@@ -40,6 +47,8 @@ function RootNavigator() {
             iconName = focused ? 'albums' : 'albums-outline';
           } else if (route.name === 'Login') {
             iconName = focused ? 'person-circle' : 'person-circle-outline';
+          } else if (route.name === 'Chat') {
+            iconName = focused ? 'chatbox-ellipses' : 'chatbox-ellipses-outline';
           }
           return <Ionicons name={iconName} size={size} color={color} />;
         },
@@ -52,6 +61,7 @@ function RootNavigator() {
       <Tab.Screen name="Counter" component={CounterScreen} />
       <Tab.Screen name="Timer" component={TimerScreen} />
       <Tab.Screen name="Posts" component={PostsStack} options={{ headerShown: false }} />
+      <Tab.Screen name="Chat" component={ChatScreen} />
 
       {/* Показываем вкладку Login только если пользователь НЕ авторизован */}
       {!isAuthenticated && (
