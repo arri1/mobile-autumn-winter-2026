@@ -1,21 +1,9 @@
 import { generateText, streamText, type LanguageModel } from 'ai';
 
-export type Message = { role: 'user' | 'assistant'; content: string; failed?: boolean };
+import type { Message } from './conversation';
 
-export async function answer(model: LanguageModel, history: Message[],
+export async function answer(model: LanguageModel, messages: Message[],
   abortSignal: AbortSignal, show: (text: string) => void) {
-  // Keep recent complete turns within the small model's context.
-  const messages = history.slice(-1);
-  let length = messages[0].content.length;
-  for (let i = history.length - 2; i > 0; i -= 2) {
-    const reply = history[i];
-    const question = history[i - 1];
-    if (reply.failed) continue;
-    length += question.content.length + reply.content.length;
-    if (length > 1400) break;
-    messages.unshift(question, reply);
-  }
-
   const options = {
     model, messages, abortSignal, maxOutputTokens: 192, maxRetries: 0,
     system: 'Answer briefly in the language of the user.',
