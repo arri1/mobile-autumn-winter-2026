@@ -86,9 +86,17 @@ my-app/
 - [x] фамилия дописывается в заголовок сама, база общая
 - спека: [`SPECS/lab-create-post.md`](./my-app/SPECS/lab-create-post.md)
 
+## Пара 5
+
+- [x] PUT поста (`updatePost` в `api.ts`)
+- [x] правка в той же форме, что создание: поля сразу заполнены текущим постом
+- [x] DELETE своего поста (`deletePost`), перед удалением Alert «Точно удалить?»
+- [x] кнопки «Изменить» / «Удалить» только на своих постах (`isMine`, `MY_SURNAME`)
+- [x] после правки и удаления список обновляется сам
+- спеки: [`SPECS/lab-edit-post.md`](./my-app/SPECS/lab-edit-post.md), [`SPECS/lab-delete-post.md`](./my-app/SPECS/lab-delete-post.md)
+
 ## Дополнительно
 
-- [x] Редактирование и удаление **только своих** постов — `PUT` / `DELETE /posts/{id}` с подтверждением ([`SPECS/lab-edit-post.md`](./my-app/SPECS/lab-edit-post.md))
 - [x] Типизированная навигация без `any`, текст ошибки сервера (`{ "error": … }`) показывается пользователю
 - [x] Отдельный проект «Агрегатор цен» — [`price-aggregator/`](./price-aggregator)
 
@@ -101,5 +109,5 @@ my-app/
 | 2 | Welcome + Bottom Tabs | ✅ |
 | 3 | useState, TextInput, useEffect, список и просмотр постов | ✅ |
 | 4 | Создание поста (POST) | ✅ |
-| + | Редактирование / удаление своих постов | ✅ |
+| 5 | Редактирование и удаление своих постов (PUT, DELETE) | ✅ |
 | + | Агрегатор цен (карта, каталог, сканер, маршрут) | ✅ |

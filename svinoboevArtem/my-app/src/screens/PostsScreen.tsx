@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { formatDate, getPosts, isMyPost, type Post } from '../api';
+import { formatDate, getPosts, isMine, type Post } from '../api';
 import { Button } from '../components';
 import { colors } from '../theme';
 import type { PostsStackParamList } from '../navigation/types';
@@ -92,7 +92,7 @@ export default function PostsScreen({ navigation }: Props) {
             <Text style={styles.title} numberOfLines={2}>
               {item.title}
             </Text>
-            {isMyPost(item) && <Text style={styles.badge}>мой</Text>}
+            {isMine(item) && <Text style={styles.badge}>мой</Text>}
           </View>
           <Text style={styles.content} numberOfLines={3}>
             {item.content}
