@@ -1,3 +1,5 @@
+import { useSettingsStore } from './store/settingsStore';
+
 export const colors = {
   background: '#F7F3EC',
   surface: '#FFFFFF',
@@ -15,8 +17,34 @@ export const colors = {
   success: '#2F7D5B',
   successSoft: '#DDEDE4',
   tabInactive: '#9A8F83',
-  white: '#FFFFFF',
+  onPrimary: '#FFFFFF',
 };
+
+export type Palette = typeof colors;
+
+const darkColors: Palette = {
+  background: '#191715',
+  surface: '#262320',
+  surfaceMuted: '#332F2B',
+  surfaceStrong: '#49413A',
+  text: '#FAF4EB',
+  textMuted: '#D5C9BC',
+  textSoft: '#B9ADA1',
+  primary: '#FFAB90',
+  primaryPressed: '#EC9175',
+  primarySoft: '#553328',
+  border: '#51473F',
+  danger: '#FF9991',
+  dangerSoft: '#522B29',
+  success: '#85DEAF',
+  successSoft: '#233E31',
+  tabInactive: '#B9ADA1',
+  onPrimary: '#251712',
+};
+
+export function useColors() {
+  return useSettingsStore(s => s.dark ? darkColors : colors);
+}
 
 export const fonts = {
   regular: 'Manrope_400Regular',
