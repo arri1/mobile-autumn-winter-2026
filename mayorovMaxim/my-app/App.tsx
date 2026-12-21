@@ -11,6 +11,7 @@ import PostsTab from './screens/PostsTab';
 import PostViewTab from './screens/PostViewTab';
 import PostFormTab from './screens/PostFormTab';
 import AuthTab from './screens/AuthTab';
+import ChatTab from './screens/ChatTab';
 import PlaceholderTab from './screens/PlaceholderTab';
 
 const Tab = createBottomTabNavigator();
@@ -47,6 +48,7 @@ export default function App() {
   return (
     <NavigationContainer>
       <Tab.Navigator>
+        <Tab.Screen name="Chat" component={ChatTab} />
         <Tab.Screen name="Home" component={WelcomeTab} />
         <Tab.Screen name="Labs" component={CounterTab} />
         <Tab.Screen name="Name" component={NameTab} />
