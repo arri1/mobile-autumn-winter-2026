@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { deletePost, formatDate, getPost, isMyPost, type Post } from '../api';
+import { deletePost, formatDate, getPost, isMine, type Post } from '../api';
 import { Button } from '../components';
 import { colors } from '../theme';
 import type { PostsStackParamList } from '../navigation/types';
@@ -44,7 +44,7 @@ export default function PostViewScreen({ route, navigation }: Props) {
   }, [id, isFocused]);
 
   function confirmDelete() {
-    Alert.alert('Удалить пост?', 'Действие нельзя отменить.', [
+    Alert.alert('Точно удалить?', 'Пост удалится насовсем.', [
       { text: 'Отмена', style: 'cancel' },
       {
         text: 'Удалить',
@@ -91,7 +91,7 @@ export default function PostViewScreen({ route, navigation }: Props) {
       </Text>
       <Text style={styles.content}>{post.content}</Text>
 
-      {isMyPost(post) && (
+      {isMine(post) && (
         <View style={styles.actions}>
           <Button
             title="Изменить"

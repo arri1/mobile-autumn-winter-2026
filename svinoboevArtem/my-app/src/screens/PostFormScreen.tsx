@@ -11,7 +11,7 @@ import {
   View,
 } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { AUTHOR_TAG, createPost, getPost, updatePost } from '../api';
+import { MY_SURNAME, createPost, getPost, updatePost } from '../api';
 import { Button } from '../components';
 import { colors } from '../theme';
 import type { PostsStackParamList } from '../navigation/types';
@@ -59,10 +59,11 @@ export default function PostFormScreen({ route, navigation }: Props) {
 
   async function submit() {
     if (!canSubmit) return;
-    // База общая: в заголовке должна быть фамилия, чтобы было видно, чей пост.
+    // если фамилию не написал, дописываю сам
     const cleanTitle = title.trim();
+    const hasSurname = cleanTitle.toLowerCase().includes(MY_SURNAME.toLowerCase());
     const input = {
-      title: cleanTitle.includes(AUTHOR_TAG) ? cleanTitle : `${cleanTitle} · ${AUTHOR_TAG}`,
+      title: hasSurname ? cleanTitle : `${cleanTitle} · ${MY_SURNAME}`,
       content: content.trim(),
     };
 
@@ -110,7 +111,7 @@ export default function PostFormScreen({ route, navigation }: Props) {
           maxLength={120}
           editable={!sending}
         />
-        <Text style={styles.hint}>Фамилия «{AUTHOR_TAG}» добавится к заголовку автоматически.</Text>
+        <Text style={styles.hint}>Фамилия «{MY_SURNAME}» добавится к заголовку автоматически.</Text>
 
         <Text style={styles.label}>Текст</Text>
         <TextInput

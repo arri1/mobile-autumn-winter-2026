@@ -12,6 +12,7 @@ import TimerScreen from './src/screens/TimerScreen';
 import PostsScreen from './src/screens/PostsScreen';
 import PostViewScreen from './src/screens/PostViewScreen';
 import PostFormScreen from './src/screens/PostFormScreen';
+import ChatScreen from './src/screens/ChatScreen';
 import AboutScreen from './src/screens/AboutScreen';
 import { colors } from './src/theme';
 import type { PostsStackParamList, TabParamList } from './src/navigation/types';
@@ -39,6 +40,7 @@ const TAB_ICONS: Record<keyof TabParamList, IconName> = {
   Name: 'create',
   Timer: 'timer',
   Posts: 'newspaper',
+  Chat: 'chatbubbles',
   About: 'person',
 };
 
@@ -77,6 +79,7 @@ export default function App() {
           component={PostsStack}
           options={{ title: 'Посты', headerShown: false }}
         />
+        <Tab.Screen name="Chat" component={ChatScreen} options={{ title: 'Чат' }} />
         <Tab.Screen name="About" component={AboutScreen} options={{ title: 'О себе' }} />
       </Tab.Navigator>
       <StatusBar style="dark" />
