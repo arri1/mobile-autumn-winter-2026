@@ -1,3 +1,4 @@
+import ChatScreen from './src/screens/ChatScreen';
 import React from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
@@ -43,6 +44,7 @@ const TAB_ICONS: Record<
   Counter: { active: 'calculator', inactive: 'calculator-outline' },
   Timer: { active: 'timer', inactive: 'timer-outline' },
   Posts: { active: 'newspaper', inactive: 'newspaper-outline' },
+  Chat: { active: 'chatbubble', inactive: 'chatbubble-outline' },
   About: { active: 'information-circle', inactive: 'information-circle-outline' },
 };
 
@@ -161,6 +163,11 @@ function MainTabs() {
           title: 'Посты',
           tabBarLabel: 'Посты',
         }}
+      />
+      <Tab.Screen
+        name="Chat"
+        component={ChatScreen}
+        options={{ title: 'Чат', tabBarHideOnKeyboard: true }}
       />
       <Tab.Screen
         name="About"
