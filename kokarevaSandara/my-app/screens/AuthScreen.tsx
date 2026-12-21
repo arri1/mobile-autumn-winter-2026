@@ -11,7 +11,6 @@ import {
 import { useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { loginUser, registerUser } from '../src/api';
 import { useAuth } from '../src/context/AuthContext';
 
