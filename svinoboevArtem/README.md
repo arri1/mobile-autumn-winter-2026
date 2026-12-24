@@ -48,14 +48,15 @@ npx expo start
 
 ```text
 my-app/
-├── App.tsx                    # Bottom Tabs (6 вкладок с иконками) + стек внутри «Постов»
+├── App.tsx                    # вход или вкладки по токену, стек внутри «Постов»
 ├── SPECS/                     # спеки (SDD) на каждую лабу
 └── src/
-    ├── api.ts                 # BASE_URL, getPosts / getPost / createPost / updatePost / deletePost
+    ├── api.ts                 # запросы к серверу: вход и посты
+    ├── store/                 # Zustand: authStore, postsStore
     ├── components.tsx         # общая кнопка
     ├── theme.ts               # цвета
     ├── navigation/types.ts    # типы параметров навигации
-    └── screens/               # Welcome, Counter, Name, Timer, Posts, PostView, PostForm, About
+    └── screens/               # Auth, Welcome, Counter, Name, Timer, Posts, PostView, PostForm, Chat, About
 ```
 
 ## Пара 1
@@ -109,6 +110,17 @@ my-app/
 - спека: [`SPECS/lab-chat-llama.md`](./my-app/SPECS/lab-chat-llama.md)
 - чем пользовался: раздатка пары 6 и учебное приложение препода как образец
 
+## Пара 7
+
+- [x] zustand: `src/store/authStore.ts`, вход сохраняется в AsyncStorage через `persist`
+- [x] `src/store/postsStore.ts`: fetch / add / edit / remove, список обновляется без повторного GET
+- [x] вкладки или экран входа выбираются по `token` из стора, до чтения памяти показывается загрузка
+- [x] вход и регистрация по email на сервере курса, «Выйти» на вкладке «О себе»
+- [x] селекторы вместо `useStore()` целиком
+- [x] поправил пару 6: в Expo Go чат не грузится, вместо него подсказка
+- спеки: [`SPECS/lab-auth-store.md`](./my-app/SPECS/lab-auth-store.md), [`SPECS/lab-posts-store.md`](./my-app/SPECS/lab-posts-store.md)
+- чем пользовался: раздатка пары 7, исходники go-server, ИИ (Claude)
+
 ## Дополнительно
 
 - [x] Типизированная навигация без `any`, текст ошибки сервера (`{ "error": … }`) показывается пользователю
@@ -125,4 +137,5 @@ my-app/
 | 4 | Создание поста (POST) | ✅ |
 | 5 | Редактирование и удаление своих постов (PUT, DELETE) | ✅ |
 | 6 | Чат с Llama на устройстве | ✅ |
+| 7 | Zustand: стор авторизации и стор постов | ✅ |
 | + | Агрегатор цен (карта, каталог, сканер, маршрут) | ✅ |

@@ -1,47 +1,20 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useIsFocused } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { deletePost, formatDate, getPost, isMine, type Post } from '../api';
+import { formatDate, isMine } from '../api';
 import { Button } from '../components';
+import { usePostsStore } from '../store/postsStore';
 import { colors } from '../theme';
 import type { PostsStackParamList } from '../navigation/types';
 
 type Props = NativeStackScreenProps<PostsStackParamList, 'PostView'>;
 
-// Лаба «Просмотр одного поста»: GET /posts/{id}. Спека: SPECS/lab-post-view.md
+// Один пост, берётся из стора по id. Спеки: SPECS/lab-post-view.md, SPECS/lab-posts-store.md
 export default function PostViewScreen({ route, navigation }: Props) {
   const { id } = route.params;
-  const isFocused = useIsFocused();
-  const [post, setPost] = useState<Post | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const post = usePostsStore((s) => s.posts.find((p) => p.id === id));
+  const removePost = usePostsStore((s) => s.removePost);
   const [deleting, setDeleting] = useState(false);
-
-  // Отдельный запрос по id (не берём данные из списка). Зависимость [id]: другой пост — новый запрос.
-  // isFocused — чтобы после редактирования вернуться на свежие данные.
-  useEffect(() => {
-    if (!isFocused) return;
-    let cancelled = false;
-
-    async function load() {
-      setError(null);
-      try {
-        const data = await getPost(id);
-        if (!cancelled) setPost(data);
-      } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : 'Не удалось загрузить');
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-
-    load();
-    // cleanup: если ушли до ответа сервера, не трогаем state
-    return () => {
-      cancelled = true;
-    };
-  }, [id, isFocused]);
 
   function confirmDelete() {
     Alert.alert('Точно удалить?', 'Пост удалится насовсем.', [
@@ -52,7 +25,7 @@ export default function PostViewScreen({ route, navigation }: Props) {
         onPress: async () => {
           setDeleting(true);
           try {
-            await deletePost(id);
+            await removePost(id);
             navigation.goBack();
           } catch (e) {
             setDeleting(false);
@@ -63,7 +36,8 @@ export default function PostViewScreen({ route, navigation }: Props) {
     ]);
   }
 
-  if (loading) {
+  // после удаления поста в сторе уже нет, а экран ещё закрывается
+  if (!post && deleting) {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color={colors.accent} />
@@ -71,10 +45,10 @@ export default function PostViewScreen({ route, navigation }: Props) {
     );
   }
 
-  if (error || !post) {
+  if (!post) {
     return (
       <View style={styles.center}>
-        <Text style={styles.error}>{error ?? 'Пост не найден'}</Text>
+        <Text style={styles.error}>Пост не найден</Text>
         <Button title="Назад" onPress={() => navigation.goBack()} />
       </View>
     );

@@ -22,6 +22,7 @@
 - `src/polyfills.ts` импортируется первым в `index.ts`: в Hermes нет `ReadableStream` и `structuredClone`, без них AI SDK падает.
 - При открытии вкладки `loadModel()`: `isModelDownloaded` → `downloadModel` (с процентами) → `llama.languageModel(path)` → `prepare()`. Второй раз модель не качается, берётся из кэша.
 - Пока модель не готова, поле и кнопка неактивны.
+- В Expo Go вместо чата показывается `ChatStubScreen`, остальные вкладки работают как обычно.
 - `send()` отправляет всю историю в `streamText` и дописывает пузырь по кусочкам из `fullStream`. Если стрим пустой, делаю `generateText`.
 
 Файлы: `src/screens/ChatScreen.tsx`, `src/polyfills.ts`, `index.ts`, `app.json` (plugin `llama.rn`).
