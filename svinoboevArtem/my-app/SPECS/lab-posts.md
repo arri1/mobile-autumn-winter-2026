@@ -16,6 +16,8 @@ UI: карточка = заголовок (жирный) + текст + дата
 - `fetch` вызывается в `useEffect(..., [])`, а не в теле компонента: иначе `setPosts` → рендер → новый `fetch` → бесконечный цикл. Сам эффект не `async` — внутри вызывается async-функция.
 - `BASE_URL` и функции запросов вынесены в `src/api.ts`; `res.ok` проверяется, текст ошибки сервера (`{ "error": … }`) показывается пользователю.
 - `FlatList` с `keyExtractor={(item) => String(item.id)}`.
-- Плюсы: pull-to-refresh (`refreshing` + `onRefresh`), тихое обновление при возврате на экран (после создания/удаления поста).
+- Плюсы: pull-to-refresh (`refreshing` + `onRefresh`).
 
 Файлы: `src/api.ts`, `src/screens/PostsScreen.tsx`.
+
+С пары 7 посты лежат в общем сторе, см. [`lab-posts-store.md`](./lab-posts-store.md).

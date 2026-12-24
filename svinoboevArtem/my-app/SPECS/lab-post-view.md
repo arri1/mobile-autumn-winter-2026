@@ -19,3 +19,5 @@ UI: заголовок, полный текст, дата (и дата изме�
 - Параметры навигации типизированы (`src/navigation/types.ts`), без `any`.
 
 Файл: `src/screens/PostViewScreen.tsx`.
+
+С пары 7 посты лежат в общем сторе, см. [`lab-posts-store.md`](./lab-posts-store.md).
