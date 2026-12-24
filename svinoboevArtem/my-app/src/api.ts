@@ -1,3 +1,5 @@
+import { useAuthStore } from './store/authStore';
+
 // Клиент API курса (go-server). Swagger: http://185.233.185.109:8080/swagger/index.html
 const BASE_URL = 'http://185.233.185.109:8080/api/v1';
 
@@ -17,9 +19,26 @@ export type PostInput = {
   content: string;
 };
 
+export type User = {
+  id: number;
+  email: string;
+  created_at: string;
+};
+
+type AuthResponse = { user: User; token: string };
+
+// токен беру прямо из стора, через экраны его не передаю
+function headers(): Record<string, string> {
+  const token = useAuthStore.getState().token;
+  return {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+}
+
 // Сервер присылает ошибку как { "error": "пост не найден" } — показываю этот текст.
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE_URL}${path}`, init);
+  const res = await fetch(`${BASE_URL}${path}`, { ...init, headers: headers() });
 
   if (!res.ok) {
     let message = `Ошибка ${res.status}`;
@@ -36,6 +55,20 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json();
 }
 
+export function login(email: string, password: string): Promise<AuthResponse> {
+  return request<AuthResponse>('/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ email, password }),
+  });
+}
+
+export function register(email: string, password: string): Promise<AuthResponse> {
+  return request<AuthResponse>('/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({ email, password }),
+  });
+}
+
 export function getPosts(): Promise<Post[]> {
   return request<Post[]>('/posts');
 }
@@ -47,7 +80,6 @@ export function getPost(id: number): Promise<Post> {
 export function createPost(input: PostInput): Promise<Post> {
   return request<Post>('/posts', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
   });
 }
@@ -55,14 +87,13 @@ export function createPost(input: PostInput): Promise<Post> {
 export function updatePost(id: number, input: PostInput): Promise<Post> {
   return request<Post>(`/posts/${id}`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
   });
 }
 
 // сервер отвечает 204 без тела, поэтому res.json() тут не вызываю
 export async function deletePost(id: number): Promise<void> {
-  const res = await fetch(`${BASE_URL}/posts/${id}`, { method: 'DELETE' });
+  const res = await fetch(`${BASE_URL}/posts/${id}`, { method: 'DELETE', headers: headers() });
   if (!res.ok) throw new Error(`Ошибка ${res.status}`);
 }
 
