@@ -3,12 +3,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { getPost, updatePost } from '../api';
 import { authorPrefix, isMine } from '../student';
+import { usePostsStore } from '../store/postsStore';
 import { colors } from '../theme';
 import { courseStyles } from './courseStyles';
 
 export default function PostEditorScreen() {
+  const fetchPost = usePostsStore((state) => state.fetchPost);
+  const editPost = usePostsStore((state) => state.editPost);
   const { id: routeId } = useLocalSearchParams<{ id?: string }>();
   const id = typeof routeId === 'string' && /^\d+$/.test(routeId) ? Number(routeId) : NaN;
   const [title, setTitle] = useState('');
@@ -28,7 +30,7 @@ export default function PostEditorScreen() {
       setLoading(false);
       setError('Сервер долго отвечает. Открой пост ещё раз.');
     }, 12000);
-    getPost(id, controller.signal).then((post) => {
+    fetchPost(id, controller.signal).then((post) => {
       if (controller.signal.aborted) return;
       if (!isMine(post)) {
         setError('Редактировать можно только свою запись.');
@@ -49,7 +51,7 @@ export default function PostEditorScreen() {
       request.current?.abort();
       request.current = null;
     };
-  }, [id]);
+  }, [fetchPost, id]);
 
   const save = useCallback(async () => {
     if (!editable || !title.trim() || !content.trim() || request.current) return;
@@ -58,7 +60,7 @@ export default function PostEditorScreen() {
     request.current = controller;
     setSaving(true); setError('');
     try {
-      await updatePost(id, authorPrefix + title.trim(), content.trim(), controller.signal);
+      await editPost(id, authorPrefix + title.trim(), content.trim(), controller.signal);
       if (!controller.signal.aborted) router.dismissTo('/posts');
     } catch (cause) {
       if (request.current === controller) {
@@ -68,7 +70,7 @@ export default function PostEditorScreen() {
       clearTimeout(timeout);
       if (request.current === controller) { request.current = null; setSaving(false); }
     }
-  }, [content, editable, id, title]);
+  }, [content, editPost, editable, id, title]);
 
   if (loading) return <SafeAreaView style={styles.center}><ActivityIndicator color={colors.green} /><Text style={courseStyles.muted}>Загрузка поста…</Text></SafeAreaView>;
 

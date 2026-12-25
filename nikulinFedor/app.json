@@ -3,7 +3,11 @@
     "name": "Кампус СВФУ",
     "slug": "nikulinFedor",
     "scheme": "campus-svfu",
-    "plugins": ["expo-router", "llama.rn"],
+    "plugins": [
+      "expo-router",
+      "llama.rn",
+      "expo-secure-store"
+    ],
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",

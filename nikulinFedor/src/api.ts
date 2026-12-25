@@ -1,4 +1,66 @@
 const baseUrl = (process.env.EXPO_PUBLIC_POSTS_API_URL || 'http://185.233.185.109:8080/api/v1').replace(/\/+$/, '');
+const authBaseUrl = (process.env.EXPO_PUBLIC_AUTH_API_URL || baseUrl).replace(/\/+$/, '');
+
+export type User = { id: number; email: string };
+export type Session = { user: User; token: string };
+
+export class SessionExpired extends Error {}
+
+function isUser(value: unknown): value is User {
+  return typeof value === 'object' && value !== null &&
+    'id' in value && Number.isSafeInteger(value.id) &&
+    'email' in value && typeof value.email === 'string';
+}
+
+export function isSession(value: unknown): value is Session {
+  return typeof value === 'object' && value !== null &&
+    'user' in value && isUser(value.user) &&
+    'token' in value && typeof value.token === 'string' && value.token.length > 0;
+}
+
+export const usesCourseHttp = authBaseUrl === 'http://185.233.185.109:8080/api/v1';
+const loopback = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(?:\/|$)/.test(authBaseUrl);
+export const authEnabled = authBaseUrl.startsWith('https://') || (__DEV__ && (
+  loopback || (usesCourseHttp && process.env.EXPO_PUBLIC_ALLOW_INSECURE_COURSE_AUTH === '1')
+));
+
+async function authRequest(path: string, options: RequestInit) {
+  if (!authEnabled) throw new Error('Для входа укажи HTTPS-адрес учебного API.');
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  try {
+    const response = await fetch(`${authBaseUrl}/auth${path}`, { ...options, signal: controller.signal });
+    if (response.status === 401 || (path === '/me' && response.status === 404)) {
+      throw new SessionExpired(path === '/me' ? 'Сессия истекла.' : 'Проверь почту и пароль.');
+    }
+    if (response.status === 409) throw new Error('Эта почта уже зарегистрирована. Попробуй войти.');
+    if (response.status === 400) throw new Error('Проверь почту и пароль в форме.');
+    if (!response.ok) throw new Error(`Сервер входа вернул ошибку ${response.status}.`);
+    return await response.json() as unknown;
+  } catch (error) {
+    if (controller.signal.aborted) throw new Error('Сервер входа долго отвечает. Попробуй ещё раз.');
+    if (error instanceof TypeError) throw new Error('Не удалось подключиться к серверу входа.');
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+export async function authenticate(mode: 'login' | 'register', email: string, password: string) {
+  const data = await authRequest(`/${mode}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+  if (!isSession(data)) throw new Error('Сервер не вернул данные сессии.');
+  return data;
+}
+
+export async function getSessionUser(token: string) {
+  const data = await authRequest('/me', { headers: { Authorization: `Bearer ${token}` } });
+  if (!isUser(data)) throw new Error('Сервер не вернул профиль пользователя.');
+  return data;
+}
 
 export type Post = {
   id: number;

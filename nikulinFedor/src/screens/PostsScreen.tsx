@@ -1,40 +1,37 @@
-import { Link, useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { Link } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Platform, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { formatPostDate, getPosts, type Post } from '../api';
+import { formatPostDate, type Post } from '../api';
 import Icon from '../components/Icon';
+import { usePostsStore } from '../store/postsStore';
 import { colors } from '../theme';
 import { courseStyles } from './courseStyles';
 import PostComposer from './PostComposer';
-import { usePostRequest } from './usePostRequest';
 
 export default function PostsScreen() {
-  const { result, retry } = usePostRequest(getPosts);
+  const posts = usePostsStore((state) => state.posts);
+  const loading = usePostsStore((state) => state.loading);
+  const loaded = usePostsStore((state) => state.loaded);
+  const error = usePostsStore((state) => state.error);
+  const fetchPosts = usePostsStore((state) => state.fetchPosts);
   const [composing, setComposing] = useState(false);
-  const [published, setPublished] = useState(false);
+  const [publishedId, setPublishedId] = useState<number | null>(null);
   const list = useRef<FlatList<Post>>(null);
-  const loading = result.status === 'loading';
-  const initialLoad = loading && result.data === undefined;
+  const initialLoad = loading && posts.length === 0 && !loaded;
   const refreshing = loading && !initialLoad;
-  const wasFocused = useRef(false);
-
-  useFocusEffect(useCallback(() => {
-    if (wasFocused.current) retry();
-    wasFocused.current = true;
-  }, [retry]));
+  useEffect(() => { void fetchPosts(); }, [fetchPosts]);
 
   function refresh() {
     if (loading) return;
-    setPublished(false);
-    retry();
+    setPublishedId(null);
+    void fetchPosts();
   }
 
   function showPublished(post: Post) {
     setComposing(false);
-    setPublished(true);
-    retry((posts) => [post, ...(posts ?? []).filter(({ id }) => id !== post.id)]);
+    setPublishedId(post.id);
     list.current?.scrollToOffset({ offset: 0, animated: false });
   }
 
@@ -42,7 +39,7 @@ export default function PostsScreen() {
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
       <FlatList
         ref={list}
-        data={result.data}
+        data={posts}
         keyExtractor={(post) => String(post.id)}
         contentContainerStyle={styles.list}
         alwaysBounceVertical
@@ -69,20 +66,18 @@ export default function PostsScreen() {
                   : <Icon name="refresh" color={loading ? colors.muted : colors.green} />}
               </Pressable>
             </View>
-            {published && (
+            {posts.some(({ id }) => id === publishedId) && (
               <View accessibilityLiveRegion="polite" style={styles.confirmation}>
                 <Icon name="check" color={colors.green} size={20} />
                 <Text style={courseStyles.label}>Пост опубликован</Text>
               </View>
             )}
-            {result.status === 'error' && (
+            {!!error && (
               <View style={courseStyles.card}>
-                <Text accessibilityRole="alert" style={courseStyles.error}>{result.message}</Text>
-                {result.data === undefined && (
-                  <Pressable accessibilityRole="button" onPress={refresh} style={courseStyles.button}>
-                    <Text style={courseStyles.buttonText}>Повторить</Text>
-                  </Pressable>
-                )}
+                <Text accessibilityRole="alert" style={courseStyles.error}>{error}</Text>
+                <Pressable accessibilityRole="button" onPress={refresh} style={courseStyles.button}>
+                  <Text style={courseStyles.buttonText}>Повторить</Text>
+                </Pressable>
               </View>
             )}
           </View>
@@ -92,7 +87,7 @@ export default function PostsScreen() {
             <ActivityIndicator color={colors.green} />
             <Text style={courseStyles.muted}>Загрузка постов…</Text>
           </View>
-        ) : result.status === 'success' ? (
+        ) : loaded && !error ? (
           <Text style={[courseStyles.card, courseStyles.muted]}>Постов пока нет.</Text>
         ) : null}
         renderItem={({ item }) => (
