@@ -1,5 +1,5 @@
-import { Link } from 'expo-router';
-import { useRef, useState } from 'react';
+import { Link, useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Platform, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -18,6 +18,12 @@ export default function PostsScreen() {
   const loading = result.status === 'loading';
   const initialLoad = loading && result.data === undefined;
   const refreshing = loading && !initialLoad;
+  const wasFocused = useRef(false);
+
+  useFocusEffect(useCallback(() => {
+    if (wasFocused.current) retry();
+    wasFocused.current = true;
+  }, [retry]));
 
   function refresh() {
     if (loading) return;
