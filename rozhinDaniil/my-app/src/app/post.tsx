@@ -1,5 +1,5 @@
-import { router, useLocalSearchParams, useFocusEffect } from 'expo-router';
-import React, { useCallback, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -11,7 +11,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { getPost, deletePost, Post } from '../api';
+import { usePostsStore } from '../store/postsStore';
 import { colors, fonts, radius, shadows, spacing } from '../theme';
 
 function confirmDelete(onConfirm: () => void) {
@@ -28,42 +28,21 @@ function confirmDelete(onConfirm: () => void) {
 export default function PostViewScreen() {
   const id = Number(useLocalSearchParams().id);
 
-  const [post, setPost] = useState<Post | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const post = usePostsStore(s => s.posts.find(item => item.id === id));
+  const loaded = usePostsStore(s => s.loaded);
+  const error = usePostsStore(s => s.error);
+  const fetchPosts = usePostsStore(s => s.fetchPosts);
+  const removePost = usePostsStore(s => s.removePost);
   const [deleting, setDeleting] = useState(false);
-
-  useFocusEffect(
-    useCallback(() => {
-      let cancelled = false;
-
-      async function load() {
-        setError(null);
-        try {
-          const data = await getPost(id);
-          if (!cancelled) setPost(data);
-        } catch (e) {
-          if (!cancelled) {
-            setError(e instanceof Error ? e.message : 'Не удалось загрузить');
-          }
-        } finally {
-          if (!cancelled) setLoading(false);
-        }
-      }
-
-      load();
-
-      return () => {
-        cancelled = true;
-      };
-    }, [id])
-  );
+  useEffect(() => {
+    if (!loaded) void fetchPosts();
+  }, [loaded, fetchPosts]);
 
   function handleDelete() {
     confirmDelete(async () => {
       setDeleting(true);
       try {
-        await deletePost(id);
+        await removePost(id);
         router.back();
       } catch (e) {
         setDeleting(false);
@@ -74,7 +53,7 @@ export default function PostViewScreen() {
     });
   }
 
-  if (loading) {
+  if (!loaded && !error) {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color={colors.primary} />
@@ -82,7 +61,7 @@ export default function PostViewScreen() {
     );
   }
 
-  if (error || !post) {
+  if (!post) {
     return (
       <View style={styles.center}>
         <Ionicons
@@ -125,7 +104,7 @@ export default function PostViewScreen() {
             styles.editButton,
             pressed && styles.pressed,
           ]}
-          onPress={() => router.push({ pathname: '/editor', params: { id: post.id, title: post.title, content: post.content } })}
+          onPress={() => router.push({ pathname: '/editor', params: { id: post.id } })}
           disabled={deleting}
         >
           <Text style={styles.buttonText}>Редактировать</Text>

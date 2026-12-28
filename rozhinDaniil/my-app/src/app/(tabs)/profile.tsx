@@ -1,4 +1,4 @@
-import { useSession } from '../../session';
+import { useAuthStore } from '../../store/authStore';
 import React, { useState } from 'react';
 import {
   View,
@@ -11,7 +11,8 @@ import {
 import { colors, fonts, radius, shadows, spacing } from '../../theme';
 
 export default function NameScreen() {
-  const { name, setName } = useSession();
+  const name = useAuthStore(s => s.user?.name ?? '');
+  const setName = useAuthStore(s => s.setName);
   const [focused, setFocused] = useState(false);
 
   const trimmedName = name.trim();

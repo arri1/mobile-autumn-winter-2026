@@ -1,3 +1,4 @@
+import type { Post } from '../api';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
 import {
@@ -11,15 +12,30 @@ import {
   Platform,
   StyleSheet,
 } from 'react-native';
-import { createPost, updatePost } from '../api';
+import { usePostsStore } from '../store/postsStore';
 import { colors, fonts, radius, shadows, spacing } from '../theme';
 
 type Field = 'title' | 'content';
 
 export default function CreatePostScreen() {
-  const params = useLocalSearchParams<{id?:string; title?:string; content?:string}>();
-  const editing = params.id ? { ...params, id: Number(params.id) } : undefined;
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const editing = usePostsStore(s => s.posts.find(post => post.id === Number(id)));
+  const loaded = usePostsStore(s => s.loaded);
+  const fetchPosts = usePostsStore(s => s.fetchPosts);
+  const loadError = usePostsStore(s => s.error);
+  React.useEffect(() => {
+    if (id && !loaded) void fetchPosts();
+  }, [id, loaded, fetchPosts]);
+  if (id && !editing) {
+    if (!loaded && !loadError) return <ActivityIndicator size="large" />;
+    return <Text>{loadError ?? 'Пост не найден'}</Text>;
+  }
+  return <Editor key={id} editing={editing} />;
+}
 
+function Editor({ editing }: { editing?: Post }) {
+  const addPost = usePostsStore(s => s.addPost);
+  const editPost = usePostsStore(s => s.editPost);
   const [title, setTitle] = useState(editing?.title ?? '');
   const [content, setContent] = useState(editing?.content ?? '');
   const [saving, setSaving] = useState(false);
@@ -39,9 +55,9 @@ export default function CreatePostScreen() {
     setError(null);
     try {
       if (editing) {
-        await updatePost(editing.id, t, c);
+        await editPost(editing.id, t, c);
       } else {
-        await createPost(t, c);
+        await addPost(t, c);
       }
       router.back();
     } catch (e) {

@@ -1,10 +1,11 @@
-import { useSession } from '../../session';
+import { useAuthStore } from '../../store/authStore';
 import React from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
 import { colors, fonts, radius, shadows, spacing } from '../../theme';
 
 export default function AboutScreen() {
-  const { session, logout } = useSession();
+  const session = useAuthStore(s => s.user);
+  const logout = useAuthStore(s => s.logout);
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <View style={styles.card}>

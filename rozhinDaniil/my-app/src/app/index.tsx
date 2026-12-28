@@ -1,4 +1,4 @@
-import { useSession } from '../session';
+import { useAuthStore } from '../store/authStore';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import {
@@ -8,6 +8,7 @@ import {
   Pressable,
   StyleSheet,
   KeyboardAvoidingView,
+  Alert,
   Platform,
   ScrollView,
   Keyboard,
@@ -33,7 +34,7 @@ export default function LoginScreen() {
   const [focused, setFocused] = useState<FocusedField>(null);
   const [errors, setErrors] = useState<Errors>({});
 
-  const { enter } = useSession();
+  const login = useAuthStore(s => s.login);
   const [busy, setBusy] = useState(false);
 
   async function handleSubmit() {
@@ -57,9 +58,11 @@ export default function LoginScreen() {
     Keyboard.dismiss();
     setBusy(true);
     try {
-      await enter('login', username, password);
+      await login(username, password);
     } catch (e) {
-      setErrors({ submit: e instanceof Error ? e.message : 'Повторите попытку' });
+      const message = e instanceof Error ? e.message : 'Повторите попытку';
+      setErrors({ submit: message });
+      if (Platform.OS !== 'web') Alert.alert('Ошибка', message);
     } finally {
       setBusy(false);
     }

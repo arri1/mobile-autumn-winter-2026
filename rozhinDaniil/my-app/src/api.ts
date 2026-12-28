@@ -15,18 +15,15 @@ export async function getPosts(): Promise<Post[]> {
   return posts;
 }
 
-export async function getPost(id: number): Promise<Post> {
-  const post = await request('posts/' + id);
-  if (!post?.id) throw new Error('Пост не найден');
+export async function createPost(title: string, content: string): Promise<Post> {
+  const post = await request('posts', { method: 'POST', body: JSON.stringify({ title, content }) });
+  if (!post?.id) throw new Error('Сервер не вернул созданный пост');
   return post;
 }
 
-export async function createPost(title: string, content: string) {
-  await request('posts', { method: 'POST', body: JSON.stringify({ title, content }) });
-}
-
-export async function updatePost(id: number, title: string, content: string) {
-  await request('posts/' + id, { method: 'PUT', body: JSON.stringify({ title, content }) });
+export async function updatePost(id: number, title: string, content: string): Promise<Partial<Post>> {
+  const post = await request('posts/' + id, { method: 'PUT', body: JSON.stringify({ title, content }) });
+  return { title, content, ...post, id };
 }
 
 export async function deletePost(id: number) {

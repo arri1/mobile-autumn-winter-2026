@@ -1,5 +1,5 @@
-import { router, useNavigation, useFocusEffect } from 'expo-router';
-import React, { useCallback, useLayoutEffect, useState } from 'react';
+import { router, useNavigation } from 'expo-router';
+import React, { useEffect, useLayoutEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -8,30 +8,19 @@ import {
   Pressable,
   StyleSheet,
 } from 'react-native';
-import { getPosts, Post } from '../../api';
+import { usePostsStore } from '../../store/postsStore';
 import { colors, fonts, radius, spacing } from '../../theme';
 
 export default function PostsScreen() {
-  const [posts, setPosts] = useState<Post[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const posts = usePostsStore(s => s.posts);
+  const loading = usePostsStore(s => s.loading);
+  const loaded = usePostsStore(s => s.loaded);
+  const error = usePostsStore(s => s.error);
+  const fetchPosts = usePostsStore(s => s.fetchPosts);
   const [query, setQuery] = useState('');
   const term = query.trim().toLowerCase();
   const results = posts.filter(item => [item.title, item.content].some(text => text.toLowerCase().includes(term)));
   const navigation = useNavigation();
-
-  async function load(showSpinner = false) {
-    if (showSpinner) setLoading(true);
-    setError(null);
-    try {
-      const data = await getPosts();
-      setPosts(data);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Не удалось загрузить');
-    } finally {
-      setLoading(false);
-    }
-  }
 
   useLayoutEffect(() => {
     navigation.setOptions({
@@ -51,13 +40,11 @@ export default function PostsScreen() {
     });
   }, [navigation]);
 
-  useFocusEffect(
-    useCallback(() => {
-      load();
-    }, [])
-  );
+  useEffect(() => {
+    if (!loaded) void fetchPosts();
+  }, [loaded, fetchPosts]);
 
-  if (loading) {
+  if (!loaded && !error) {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color={colors.primary} />
@@ -73,7 +60,7 @@ export default function PostsScreen() {
         <Pressable
           accessibilityRole="button"
           style={styles.button}
-          onPress={() => load(true)}
+          onPress={fetchPosts}
         >
           <Text style={styles.buttonText}>Повторить</Text>
         </Pressable>
@@ -84,6 +71,8 @@ export default function PostsScreen() {
   return (
     <FlatList
       data={results}
+      refreshing={loading}
+      onRefresh={fetchPosts}
       keyboardShouldPersistTaps="handled"
       ListHeaderComponent={
         <TextInput value={query} onChangeText={setQuery}

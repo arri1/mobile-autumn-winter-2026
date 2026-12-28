@@ -1,4 +1,4 @@
-import { useSession } from '../../session';
+import { useAuthStore } from '../../store/authStore';
 import { router } from 'expo-router';
 import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, fonts, radius, shadows, spacing } from '../../theme';
 
 const WelcomeScreen = () => {
-  const { name } = useSession();
+  const name = useAuthStore(s => s.user?.name ?? '');
   const handleStart = () => {
     router.navigate('/profile');
   };
