@@ -1,25 +1,25 @@
-import { useFocusEffect } from '@react-navigation/native';
 import { Button } from '../ui';
-import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { getPost, deletePost, Post } from '../api';
+import { usePostsStore } from '../store/postsStore';
 import type { PostsStackParamList } from './PostsStack';
 
 type Props = NativeStackScreenProps<PostsStackParamList, 'PostView'>;
 
 export default function PostViewScreen({ route, navigation }: Props) {
   const { id } = route.params;
-  const [post, setPost] = useState<Post | null>(null);
-  const [loading, setLoading] = useState(true);
+  const post = usePostsStore(s => s.posts.find(item => item.id === id));
+  const removePost = usePostsStore(s => s.removePost);
   const [error, setError] = useState<string | null>(null);
 
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   async function remove() {
+    setError(null);
     setBusy(true);
     try {
-      await deletePost(id);
+      await removePost(id);
       navigation.goBack();
     } catch (e) {
       setBusy(false);
@@ -27,38 +27,7 @@ export default function PostViewScreen({ route, navigation }: Props) {
     }
   }
 
-  useFocusEffect(useCallback(() => {
-    // флаг, чтобы не обновлять state, если ушли с экрана до ответа сервера
-    let cancelled = false;
-
-    async function load() {
-      setLoading(true);
-      setError(null);
-      try {
-        const data = await getPost(id);
-        if (!cancelled) setPost(data);
-      } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : 'Не удалось загрузить');
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-
-    load();
-    return () => {
-      cancelled = true;
-    };
-  }, [id]));
-
-  if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" />
-      </View>
-    );
-  }
-
-  if (error || !post) {
+  if (!post) {
     return (
       <View style={styles.center}>
         <Text style={styles.error}>{error ?? 'Пост не найден'}</Text>
@@ -74,12 +43,13 @@ export default function PostViewScreen({ route, navigation }: Props) {
       <Text style={styles.title}>{post.title}</Text>
       <Text style={styles.date}>{new Date(post.created_at).toLocaleString('ru-RU')}</Text>
       <Text style={styles.content}>{post.content}</Text>
+      {!!error && <Text style={styles.error}>{error}</Text>}
       {confirm ? <>
         <Text style={styles.content}>Удалить пост без возможности восстановления?</Text>
         <Button disabled={busy} label="Да, удалить" onPress={remove} />
         <Button disabled={busy} secondary label="Отмена" onPress={() => setConfirm(false)} />
       </> : <>
-        <Button label="Редактировать" onPress={() => navigation.navigate('Editor', { post })} />
+        <Button label="Редактировать" onPress={() => navigation.navigate('Editor', { id })} />
         <Button secondary label="Удалить" onPress={() => setConfirm(true)} />
       </>}
     </ScrollView>

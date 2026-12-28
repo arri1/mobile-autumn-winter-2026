@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useSession } from '../session';
+import { useAuthStore } from '../store/authStore';
 import { Button, ui } from '../ui';
 
 export default function AuthScreen() {
-  const { enter } = useSession();
+  const login = useAuthStore(s => s.login);
+  const register = useAuthStore(s => s.register);
+  const notice = useAuthStore(s => s.notice);
   const [signup, setSignup] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -14,7 +16,7 @@ export default function AuthScreen() {
   const [repeat, setRepeat] = useState('');
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(notice);
 
   async function submit() {
     if (busy) return;
@@ -25,9 +27,12 @@ export default function AuthScreen() {
     setError('');
     setBusy(true);
     try {
-      await enter(signup ? 'register' : 'login', email, password, signup ? name : '');
+      if (signup) await register(email, password, name);
+      else await login(email, password);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Повторите попытку');
+      const message = e instanceof Error ? e.message : 'Повторите попытку';
+      setError(message);
+      if (Platform.OS !== 'web') Alert.alert(signup ? 'Ошибка регистрации' : 'Ошибка входа', message);
     } finally { setBusy(false); }
   }
 

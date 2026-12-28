@@ -2,11 +2,14 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { PostsStackParamList } from './PostsStack';
-import { createPost, updatePost } from '../api';
+import { usePostsStore } from '../store/postsStore';
 import { Button, ui } from '../ui';
 
 export default function EditorScreen({ navigation, route }: NativeStackScreenProps<PostsStackParamList, 'Editor'>) {
-  const post = route.params?.post;
+  const id = route.params?.id;
+  const post = usePostsStore(s => s.posts.find(item => item.id === id));
+  const addPost = usePostsStore(s => s.addPost);
+  const editPost = usePostsStore(s => s.editPost);
   const [title, setTitle] = useState(post?.title ?? '');
   const [content, setContent] = useState(post?.content ?? '');
   const [error, setError] = useState('');
@@ -18,8 +21,8 @@ export default function EditorScreen({ navigation, route }: NativeStackScreenPro
     setSaving(true);
     setError('');
     try {
-      if (post) await updatePost(post.id, title.trim(), content.trim());
-      else await createPost(title.trim(), content.trim());
+      if (id !== undefined) await editPost(id, title.trim(), content.trim());
+      else await addPost(title.trim(), content.trim());
       navigation.goBack();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Не удалось сохранить пост');

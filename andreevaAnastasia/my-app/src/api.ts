@@ -15,18 +15,17 @@ export async function getPosts(): Promise<Post[]> {
   return posts;
 }
 
-export async function getPost(id: number): Promise<Post> {
-  const post = await request('posts/' + id);
-  if (!post?.id) throw new Error('Пост не найден');
+function savedPost(post: Post): Post {
+  if (!post?.id) throw new Error('Сервер не вернул сохранённый пост');
   return post;
 }
 
 export async function createPost(title: string, content: string) {
-  await request('posts', { method: 'POST', body: JSON.stringify({ title, content }) });
+  return savedPost(await request('posts', { method: 'POST', body: JSON.stringify({ title, content }) }));
 }
 
 export async function updatePost(id: number, title: string, content: string) {
-  await request('posts/' + id, { method: 'PUT', body: JSON.stringify({ title, content }) });
+  return savedPost(await request('posts/' + id, { method: 'PUT', body: JSON.stringify({ title, content }) }));
 }
 
 export async function deletePost(id: number) {

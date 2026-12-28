@@ -1,9 +1,10 @@
-import { useSession } from '../session';
+import { useAuthStore } from '../store/authStore';
 import { Button, ui } from '../ui';
 import { StyleSheet, Text, View } from 'react-native';
 
 export default function AboutScreen() {
-  const { session, logout } = useSession();
+  const email = useAuthStore(s => s.user?.email);
+  const logout = useAuthStore(s => s.logout);
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Андреева Анастасия Тимуровна</Text>
@@ -11,8 +12,8 @@ export default function AboutScreen() {
       <Text style={styles.caption}>Мобильная разработка · СВФУ</Text>
       <View style={[ui.form, { marginTop: 28, padding: 18, backgroundColor: '#f4f4f5', borderRadius: 12 }]}>
         <Text style={ui.caption}>Аккаунт</Text>
-        <Text style={[styles.subtitle, { textAlign: 'center' }]}>{session?.login}</Text>
-        <Button label="Выйти" onPress={logout} />
+        <Text style={[styles.subtitle, { textAlign: 'center' }]}>{email}</Text>
+        <Button label="Выйти" onPress={() => logout()} />
       </View>
     </View>
   );

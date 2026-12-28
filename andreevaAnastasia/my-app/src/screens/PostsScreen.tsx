@@ -1,49 +1,31 @@
-import { useFocusEffect , useNavigation } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import { TextInput , ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ui } from '../ui';
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { getPosts, Post } from '../api';
+import { usePostsStore } from '../store/postsStore';
 import type { PostsStackParamList } from './PostsStack';
 
 export default function PostsScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<PostsStackParamList>>();
-  const [posts, setPosts] = useState<Post[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
+  const posts = usePostsStore(s => s.posts);
+  const loading = usePostsStore(s => s.loading);
+  const error = usePostsStore(s => s.error);
+  const fetchPosts = usePostsStore(s => s.fetchPosts);
   const [query, setQuery] = useState('');
-  const ticket = useRef(0);
   const term = query.trim().toLowerCase();
   const filtered = posts.filter(p => [p.title, p.content].some(value => value.toLowerCase().includes(term)));
-  const load = useCallback(async () => {
-    const current = ++ticket.current;
-    setError(null);
-    try {
-      const data = await getPosts();
-      if (current === ticket.current) setPosts(data);
-    } catch (e) {
-      if (current === ticket.current) setError(e instanceof Error ? e.message : 'Не удалось загрузить');
-    } finally {
-      if (current === ticket.current) { setLoading(false); setRefreshing(false); }
-    }
-  }, []);
-
-  useFocusEffect(useCallback(() => {
-    load();
-    return () => { ticket.current++; };
-  }, [load]));
+  useEffect(() => { void fetchPosts(); }, [fetchPosts]);
 
   useLayoutEffect(() => {
-    navigation.setOptions({ headerRight: () => (
+    navigation.setOptions({ headerRight: () => loading || error ? null : (
       <Pressable accessibilityRole="button" style={{ padding: 12 }} onPress={() => navigation.navigate('Editor')}>
         <Text style={{ color: '#111', fontWeight: '600', fontSize: 15 }}>+ Новый</Text>
       </Pressable>
     ) });
-  }, [navigation]);
+  }, [navigation, loading, error]);
 
-  if (loading) {
+  if (loading && !posts.length) {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" />
@@ -57,10 +39,7 @@ export default function PostsScreen() {
         <Text style={styles.error}>{error}</Text>
         <Pressable
           style={styles.button}
-          onPress={() => {
-            setLoading(true);
-            load();
-          }}
+          onPress={fetchPosts}
         >
           <Text style={styles.buttonText}>Повторить</Text>
         </Pressable>
@@ -75,8 +54,8 @@ export default function PostsScreen() {
       ListHeaderComponent={<TextInput style={ui.input} placeholder="Поиск по постам" value={query} onChangeText={setQuery} />}
       keyExtractor={(item) => String(item.id)}
       contentContainerStyle={styles.list}
-      refreshing={refreshing}
-      onRefresh={() => { setRefreshing(true); load(); }}
+      refreshing={loading}
+      onRefresh={fetchPosts}
       ListEmptyComponent={<Text style={styles.empty}>{term ? 'Ничего не найдено' : 'Постов нет'}</Text>}
       renderItem={({ item }) => (
         <Pressable

@@ -1,4 +1,4 @@
-import { useSession } from '../session';
+import { useAuthStore } from '../store/authStore';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -9,7 +9,8 @@ import {
 } from 'react-native';
 
 export default function NameScreen() {
-  const { name, setName } = useSession();
+  const name = useAuthStore(s => s.user?.name ?? '');
+  const setName = useAuthStore(s => s.setName);
 
   return (
     <KeyboardAvoidingView

@@ -3,7 +3,8 @@ import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { SessionProvider, useSession } from './src/session';
+import { ActivityIndicator } from 'react-native';
+import { useAuthStore } from './src/store/authStore';
 import AuthScreen from './src/screens/AuthScreen';
 import WelcomeScreen from './src/screens/WelcomeScreen';
 import CounterScreen from './src/screens/CounterScreen';
@@ -27,8 +28,10 @@ const Tab = createBottomTabNavigator<Routes>();
 const theme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, primary: '#111', background: '#fff', text: '#111' } };
 
 function Screens() {
-  const { session } = useSession();
-  if (!session) return <AuthScreen />;
+  const token = useAuthStore(s => s.token);
+  const ready = useAuthStore(s => s.hasHydrated);
+  if (!ready) return <ActivityIndicator size="large" style={{ flex: 1 }} />;
+  if (!token) return <AuthScreen />;
   return (
     <NavigationContainer theme={theme}>
       <Tab.Navigator screenOptions={{ tabBarActiveTintColor: '#111', tabBarInactiveTintColor: '#737373',
@@ -45,5 +48,5 @@ function Screens() {
 }
 
 export default function App() {
-  return <SafeAreaProvider><SessionProvider><StatusBar style="dark" /><Screens /></SessionProvider></SafeAreaProvider>;
+  return <SafeAreaProvider><StatusBar style="dark" /><Screens /></SafeAreaProvider>;
 }

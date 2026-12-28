@@ -1,13 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, type NavigationProp } from '@react-navigation/native';
 import type { Routes } from '../../App';
-import { useSession } from '../session';
+import { useAuthStore } from '../store/authStore';
 import { Platform, ScrollView , Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 
 export default function WelcomeScreen() {
   const navigation = useNavigation<NavigationProp<Routes>>();
-  const { name } = useSession();
+  const name = useAuthStore(s => s.user?.name ?? '');
   const links = [
     ['Name', 'Приветствие', 'hand-left-outline'],
     ['Counter', 'Счётчик', 'add-circle-outline'],

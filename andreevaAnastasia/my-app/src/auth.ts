@@ -2,11 +2,11 @@ import { Platform } from 'react-native';
 
 const base = Platform.OS === 'web' ? '/course-api' : 'http://185.233.185.109:8080/api/v1';
 export type Session = { login: string; token: string };
-let activeToken = '';
-let expire: (() => void) | undefined;
+let currentToken: () => string | null = () => null;
+let expire: () => void;
 
-export function bindSession(token: string, onExpired?: () => void) {
-  activeToken = token;
+export function bindSession(read: typeof currentToken, onExpired: () => void) {
+  currentToken = read;
   expire = onExpired;
 }
 
@@ -14,7 +14,7 @@ export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
 
-export async function request(path: string, options: RequestInit = {}, token = activeToken) {
+export async function request(path: string, options: RequestInit = {}, token = currentToken()) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 15000);
   try {
@@ -22,9 +22,9 @@ export async function request(path: string, options: RequestInit = {}, token = a
     if (options.body) headers['Content-Type'] = 'application/json';
     if (token) headers.Authorization = 'Bearer ' + token;
     const response = await fetch(base + '/' + path, { ...options, headers, signal: controller.signal });
-    const data = await response.json().catch(() => null);
+    const data = response.status === 204 ? null : await response.json().catch(() => null);
     if (!response.ok) {
-      if (response.status === 401 && token && activeToken === token) expire?.();
+      if (response.status === 401 && token && currentToken() === token) expire?.();
       throw new ApiError(response.status, typeof data?.error === 'string' ? data.error : 'Ошибка сервера (' + response.status + ')');
     }
     return data;
