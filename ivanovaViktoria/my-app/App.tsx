@@ -8,6 +8,7 @@ import CounterScreen from './screens/CounterScreen';
 import UseeffectScreen from './screens/UseeffectScreen';
 import PostsScreen from './screens/PostsScreen';
 import PostviewScreen from './screens/PostviewScreen';
+import CreatePostScreen from './screens/CreatePostScreen';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -65,6 +66,11 @@ export default function App() {
             title: 'Посты',
             headerShown: false,
           }}
+        />
+        <Tab.Screen
+          name="Create"
+          component={CreatePostScreen}
+          options={{ title: 'Создать' }}
         />
       </Tab.Navigator>
     </NavigationContainer>

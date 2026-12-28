@@ -28,3 +28,22 @@ export async function getPost(id: number): Promise<Post> {
 
     return res.json();
 }
+
+export async function createPost(
+    title: string,
+    content: string
+): Promise<Post> {
+    const res = await fetch(`${BASE_URL}/posts`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ title, content }),
+    });
+
+    if (!res.ok) {
+        throw new Error(`Ошибка ${res.status}`);
+    }
+
+    return res.json();
+}

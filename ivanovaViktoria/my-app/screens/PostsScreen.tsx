@@ -1,5 +1,5 @@
-
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import {
     View,
     Text,
@@ -44,9 +44,11 @@ export default function PostsScreen({ navigation }: any) {
         setRefreshing(false);
     }
 
-    useEffect(() => {
-        load();
-    }, []);
+    useFocusEffect(
+        useCallback(() => {
+            load();
+        }, [])
+    );
 
     if (loading) {
         return (
