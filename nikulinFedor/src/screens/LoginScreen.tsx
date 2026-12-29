@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { authEnabled, usesCourseHttp } from '../api';
+import { authEnabled, localDemo, usesCourseHttp } from '../api';
 import CampusScreen from '../components/CampusScreen';
 import Icon from '../components/Icon';
 import { useAuthStore } from '../store/authStore';
@@ -12,8 +12,8 @@ export default function LoginScreen() {
   const login = useAuthStore((state) => state.login);
   const register = useAuthStore((state) => state.register);
   const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState(localDemo ? 'demo@example.test' : '');
+  const [password, setPassword] = useState(localDemo ? 'campus-demo' : '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const pending = useRef(false);
@@ -71,7 +71,8 @@ export default function LoginScreen() {
                 autoComplete={signingUp ? 'new-password' : 'current-password'} returnKeyType="go"
                 onSubmitEditing={() => void submit()} style={courseStyles.input} />
             </View>
-            {!authEnabled && <Text style={courseStyles.muted}>Для входа нужен адрес API. Настройки запуска описаны в README.</Text>}
+            {localDemo && <Text style={courseStyles.muted}>Локальный режим · Данные сбросятся при остановке сервера. Используй только тестовые пароли.</Text>}
+            {!authEnabled && <Text style={courseStyles.muted}>Запусти npm start для локальной проверки или настрой адрес API по README.</Text>}
             {authEnabled && usesCourseHttp && <Text style={courseStyles.muted}>Учебный сервер использует HTTP. Используй отдельный учебный пароль.</Text>}
             {error ? <Text accessibilityRole="alert" style={courseStyles.error}>{error}</Text> : null}
             <Pressable accessibilityRole="button" disabled={!canSubmit} accessibilityState={{ disabled: !canSubmit, busy }}
@@ -81,7 +82,8 @@ export default function LoginScreen() {
             </Pressable>
             <Pressable accessibilityRole="button" disabled={busy} onPress={() => {
               setMode(signingUp ? 'login' : 'register');
-              setPassword('');
+              if (localDemo) setEmail(signingUp ? 'demo@example.test' : '');
+              setPassword(localDemo && signingUp ? 'campus-demo' : '');
               setError('');
             }}>
               <Text style={courseStyles.link}>{signingUp ? 'Уже есть аккаунт? Войти' : 'Создать аккаунт'}</Text>

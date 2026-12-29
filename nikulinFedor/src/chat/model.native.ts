@@ -24,7 +24,9 @@ export async function prepareModel(onProgress: (progress: number | null) => void
       progress = 0;
       modelDownload = isModelDownloaded(modelId).then((cached) =>
         downloadModel(modelId, cached ? undefined : (event) => {
-          progress = Math.max(0, Math.min(100, Math.round(event.percentage)));
+          const next = Math.max(0, Math.min(100, Math.round(event.percentage)));
+          if (!Number.isFinite(next) || next === progress) return;
+          progress = next;
           for (const listener of progressListeners) listener(progress);
         }),
       ).catch((error: unknown) => {

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import { authenticate, getSessionUser, isSession, SessionExpired, type Session } from '../api';
+import { authenticate, getSessionUser, isSession, localDemo, SessionExpired, type Session } from '../api';
 import sessionStorage from './sessionStorage';
 
 type AuthState = {
@@ -27,7 +27,7 @@ export const useAuthStore = create<AuthState>()(persist(
     logout: () => set({ session: null }),
   }),
   {
-    name: 'campus.session.v1',
+    name: localDemo ? 'campus.demo.v1' : 'campus.session.v1',
     storage,
     partialize: ({ session }) => ({ session }),
     skipHydration: true,

@@ -19,6 +19,7 @@ export function isSession(value: unknown): value is Session {
 }
 
 export const usesCourseHttp = authBaseUrl === 'http://185.233.185.109:8080/api/v1';
+export const localDemo = __DEV__ && authBaseUrl === 'http://127.0.0.1:8787/api/v1' && baseUrl === authBaseUrl;
 const loopback = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(?:\/|$)/.test(authBaseUrl);
 export const authEnabled = authBaseUrl.startsWith('https://') || (__DEV__ && (
   loopback || (usesCourseHttp && process.env.EXPO_PUBLIC_ALLOW_INSECURE_COURSE_AUTH === '1')
