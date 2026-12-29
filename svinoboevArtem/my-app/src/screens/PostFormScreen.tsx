@@ -1,19 +1,11 @@
-import { useLayoutEffect, useState } from 'react';
-import {
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-} from 'react-native';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import { Alert } from 'react-native';
+import { usePreventRemove } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { MY_SURNAME } from '../api';
-import { Button } from '../components';
-import { usePostsStore } from '../store/postsStore';
-import { colors } from '../theme';
+import { MY_SURNAME, reasonOf, signTitle, unsignTitle } from '../api';
 import type { PostsStackParamList } from '../navigation/types';
+import { usePostsStore } from '../store/postsStore';
+import { Banner, Button, Screen, TextField } from '../ui';
 
 type Props = NativeStackScreenProps<PostsStackParamList, 'PostForm'>;
 
@@ -27,97 +19,67 @@ export default function PostFormScreen({ route, navigation }: Props) {
   const editPost = usePostsStore((s) => s.editPost);
 
   // текст формы остаётся в useState, в стор уходит только готовый пост
-  const [title, setTitle] = useState(post?.title ?? '');
-  const [content, setContent] = useState(post?.content ?? '');
-  const [sending, setSending] = useState(false);
+  const [initial] = useState({ title: unsignTitle(post?.title ?? ''), content: post?.content ?? '' });
+  const [title, setTitle] = useState(initial.title);
+  const [content, setContent] = useState(initial.content);
+  const [status, setStatus] = useState<'editing' | 'sending' | 'done'>('editing');
+  const [error, setError] = useState<string | null>(null);
+
+  const sending = status === 'sending';
+  const isChanged = title !== initial.title || content !== initial.content;
+  const canSubmit = title.trim() !== '' && content.trim() !== '' && isChanged;
 
   useLayoutEffect(() => {
-    navigation.setOptions({ title: isEdit ? 'Редактирование' : 'Новый пост' });
+    navigation.setOptions({ title: isEdit ? 'Изменить пост' : 'Новый пост' });
   }, [navigation, isEdit]);
 
-  const canSubmit = title.trim().length > 0 && content.trim().length > 0 && !sending;
+  // срабатывает и на «Назад», и на свайп от края
+  usePreventRemove(sending || (isChanged && status !== 'done'), ({ data }) => {
+    if (sending) return; // запрос уже ушёл, форма закроется сама
+    Alert.alert('Уйти без сохранения?', 'Текст пропадёт.', [
+      { text: 'Остаться', style: 'cancel' },
+      { text: 'Уйти', style: 'destructive', onPress: () => navigation.dispatch(data.action) },
+    ]);
+  });
+
+  // ухожу только после перерисовки, когда предупреждение уже снято
+  useEffect(() => {
+    if (status === 'done') navigation.goBack();
+  }, [status, navigation]);
 
   async function submit() {
-    if (!canSubmit) return;
     // если фамилию не написал, дописываю сам
-    const cleanTitle = title.trim();
-    const hasSurname = cleanTitle.toLowerCase().includes(MY_SURNAME.toLowerCase());
-    const input = {
-      title: hasSurname ? cleanTitle : `${cleanTitle} · ${MY_SURNAME}`,
-      content: content.trim(),
-    };
-
-    setSending(true);
+    const input = { title: signTitle(title.trim()), content: content.trim() };
+    setStatus('sending');
+    setError(null);
     try {
-      if (isEdit) {
-        await editPost(id, input);
-        Alert.alert('Готово', 'Пост обновлён');
-      } else {
-        await addPost(input);
-        Alert.alert('Готово', 'Пост опубликован');
-      }
-      navigation.goBack();
+      if (isEdit) await editPost(id, input);
+      else await addPost(input);
+      setStatus('done');
     } catch (e) {
-      Alert.alert('Ошибка', e instanceof Error ? e.message : 'Не удалось отправить');
-    } finally {
-      setSending(false);
+      setError(reasonOf(e));
+      setStatus('editing');
     }
   }
 
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      keyboardVerticalOffset={100}
-    >
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <Text style={styles.label}>Заголовок</Text>
-        <TextInput
-          style={styles.input}
-          value={title}
-          onChangeText={setTitle}
-          placeholder="О чём пост"
-          placeholderTextColor={colors.disabled}
-          maxLength={120}
-          editable={!sending}
-        />
-        <Text style={styles.hint}>Фамилия «{MY_SURNAME}» добавится к заголовку автоматически.</Text>
-
-        <Text style={styles.label}>Текст</Text>
-        <TextInput
-          style={[styles.input, styles.multiline]}
-          value={content}
-          onChangeText={setContent}
-          placeholder="Текст поста"
-          placeholderTextColor={colors.disabled}
-          multiline
-          textAlignVertical="top"
-          editable={!sending}
-        />
-
-        <Button
-          title={sending ? 'Отправка…' : isEdit ? 'Сохранить' : 'Опубликовать'}
-          disabled={!canSubmit}
-          onPress={submit}
-        />
-      </ScrollView>
-    </KeyboardAvoidingView>
+    <Screen>
+      {error !== null && <Banner title="Пост не отправился" description={`Причина: ${error}.`} />}
+      <TextField
+        label="Заголовок"
+        value={title}
+        onChange={setTitle}
+        description={`Фамилия «${MY_SURNAME}» добавится сама`}
+        maxLength={120}
+        editable={!sending}
+      />
+      <TextField label="Текст" value={content} onChange={setContent} multiline editable={!sending} />
+      <Button
+        label={isEdit ? 'Сохранить' : 'Опубликовать'}
+        isDisabled={!canSubmit}
+        isLoading={sending}
+        onPress={submit}
+      />
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: colors.background },
-  container: { padding: 16, gap: 8 },
-  label: { fontSize: 15, fontWeight: '600', color: colors.text, marginTop: 8 },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 16,
-    color: colors.text,
-  },
-  multiline: { minHeight: 160 },
-  hint: { fontSize: 12, color: colors.textSecondary },
-});
