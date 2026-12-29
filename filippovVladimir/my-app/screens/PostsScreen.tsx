@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { getPosts, type Post } from '../api';
 import type { LabsStackParamList } from '../navigation/types';
+import { usePostsStore } from '../store/postsStore';
 
 type Props = NativeStackScreenProps<LabsStackParamList, 'Posts'>;
 
@@ -12,55 +12,25 @@ function formatDate(value: string) {
 }
 
 export function PostsScreen({ navigation }: Props) {
-  const [posts, setPosts] = useState<Post[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const activeRequest = useRef<AbortController | null>(null);
-
-  const loadPosts = useCallback(async (isRefresh = false) => {
-    activeRequest.current?.abort();
-    const controller = new AbortController();
-    activeRequest.current = controller;
-    if (isRefresh) setRefreshing(true);
-
-    try {
-      const data = await getPosts(controller.signal);
-      if (!controller.signal.aborted) setPosts(data);
-    } catch (requestError) {
-      if (!controller.signal.aborted) {
-        setError(requestError instanceof Error ? requestError.message : 'Не удалось загрузить посты');
-      }
-    } finally {
-      if (!controller.signal.aborted) {
-        setLoading(false);
-        setRefreshing(false);
-        activeRequest.current = null;
-      }
-    }
-  }, []);
+  const posts = usePostsStore((state) => state.posts);
+  const loading = usePostsStore((state) => state.loading);
+  const error = usePostsStore((state) => state.error);
+  const fetchPosts = usePostsStore((state) => state.fetchPosts);
 
   useEffect(() => {
-    let cancelled = false;
-    void Promise.resolve().then(() => {
-      if (!cancelled) return loadPosts();
-    });
-    return () => {
-      cancelled = true;
-      activeRequest.current?.abort();
-    };
-  }, [loadPosts]);
+    void fetchPosts();
+  }, [fetchPosts]);
 
-  if (loading) {
+  if (loading && posts.length === 0) {
     return <View style={styles.center}><ActivityIndicator size="large" color="#176b57" /><Text style={styles.statusText}>Загружаем посты…</Text></View>;
   }
 
-  if (error) {
+  if (error && posts.length === 0) {
     return (
       <View style={styles.center}>
         <Text style={styles.errorTitle}>Не получилось загрузить посты</Text>
         <Text style={styles.errorMessage}>{error}</Text>
-        <Pressable accessibilityRole="button" onPress={() => { setError(null); setLoading(true); void loadPosts(); }} style={({ pressed }) => [styles.retryButton, pressed && styles.pressed]}>
+        <Pressable accessibilityRole="button" onPress={() => { void fetchPosts(); }} style={({ pressed }) => [styles.retryButton, pressed && styles.pressed]}>
           <Text style={styles.retryText}>Повторить</Text>
         </Pressable>
       </View>
@@ -72,15 +42,27 @@ export function PostsScreen({ navigation }: Props) {
       data={posts}
       keyExtractor={(post) => String(post.id)}
       contentContainerStyle={posts.length ? styles.list : styles.emptyList}
-      refreshing={refreshing}
-      onRefresh={() => { setError(null); void loadPosts(true); }}
-      ListHeaderComponent={<Text style={styles.listIntro}>Публикации учебного сервера</Text>}
-      ListEmptyComponent={<Text style={styles.emptyText}>Постов пока нет.</Text>}
+      refreshing={loading && posts.length > 0}
+      onRefresh={() => void fetchPosts()}
+      ListHeaderComponent={(
+        <View style={styles.listHeader}>
+          <View style={styles.headerCopy}>
+            <Text style={styles.listTitle}>Посты курса</Text>
+            <Text style={styles.listIntro}>Создавай публикации и делись идеями.</Text>
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Создать пост" onPress={() => navigation.navigate('PostEditor', {})} style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}>
+            <Text style={styles.addButtonText}>＋</Text>
+          </Pressable>
+          {error ? <Text style={styles.inlineError}>{error}</Text> : null}
+        </View>
+      )}
+      ListEmptyComponent={<Text style={styles.emptyText}>Постов пока нет. Создай первый!</Text>}
       renderItem={({ item }) => (
         <Pressable accessibilityRole="button" accessibilityLabel={`Открыть пост: ${item.title}`} onPress={() => navigation.navigate('PostView', { id: item.id })} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
           <Text style={styles.cardTitle}>{item.title}</Text>
           <Text style={styles.cardContent} numberOfLines={4}>{item.content}</Text>
           <Text style={styles.date}>{formatDate(item.created_at)}</Text>
+          <Text style={styles.openHint}>Открыть пост →</Text>
         </Pressable>
       )}
     />
@@ -97,10 +79,17 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.75 },
   list: { padding: 16, gap: 12, backgroundColor: '#f7f5ee' },
   emptyList: { flexGrow: 1, padding: 16, backgroundColor: '#f7f5ee' },
-  listIntro: { color: '#68716b', fontSize: 14, marginBottom: 4 },
+  listHeader: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginBottom: 4 },
+  headerCopy: { flex: 1, minWidth: 200 },
+  listTitle: { color: '#202b26', fontSize: 24, fontWeight: '800', marginBottom: 5 },
+  listIntro: { color: '#68716b', fontSize: 14 },
+  addButton: { width: 48, height: 48, borderRadius: 16, backgroundColor: '#176b57', alignItems: 'center', justifyContent: 'center', marginLeft: 10 },
+  addButtonText: { color: '#fffefa', fontSize: 27, fontWeight: '500', lineHeight: 30 },
+  inlineError: { flexBasis: '100%', color: '#a13e35', fontSize: 13, marginTop: 10 },
   emptyText: { color: '#68716b', fontSize: 15, textAlign: 'center', marginTop: 48 },
   card: { backgroundColor: '#fffefa', borderRadius: 18, borderWidth: 1, borderColor: '#e9e7df', padding: 16 },
   cardTitle: { color: '#202b26', fontSize: 17, fontWeight: '700', lineHeight: 23, marginBottom: 8 },
   cardContent: { color: '#68716b', fontSize: 14, lineHeight: 21 },
   date: { color: '#8a908a', fontSize: 12, marginTop: 12 },
+  openHint: { color: '#176b57', fontSize: 13, fontWeight: '700', marginTop: 12 },
 });

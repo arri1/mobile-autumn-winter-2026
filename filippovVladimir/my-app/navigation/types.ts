@@ -1,6 +1,7 @@
 export type RootTabParamList = {
   Home: undefined;
   Labs: undefined;
+  Chat: undefined;
   About: undefined;
 };
 
@@ -10,4 +11,5 @@ export type LabsStackParamList = {
   Timer: undefined;
   Posts: undefined;
   PostView: { id: number };
+  PostEditor: { id?: number };
 };
