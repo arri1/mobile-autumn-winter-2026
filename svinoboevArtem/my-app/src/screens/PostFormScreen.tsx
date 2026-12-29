@@ -1,6 +1,5 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Platform,
@@ -8,11 +7,11 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  View,
 } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { MY_SURNAME, createPost, getPost, updatePost } from '../api';
+import { MY_SURNAME } from '../api';
 import { Button } from '../components';
+import { usePostsStore } from '../store/postsStore';
 import { colors } from '../theme';
 import type { PostsStackParamList } from '../navigation/types';
 
@@ -23,37 +22,18 @@ export default function PostFormScreen({ route, navigation }: Props) {
   const id = route.params?.id;
   const isEdit = id !== undefined;
 
-  const [title, setTitle] = useState('');
-  const [content, setContent] = useState('');
-  const [loading, setLoading] = useState(isEdit);
+  const post = usePostsStore((s) => s.posts.find((p) => p.id === id));
+  const addPost = usePostsStore((s) => s.addPost);
+  const editPost = usePostsStore((s) => s.editPost);
+
+  // текст формы остаётся в useState, в стор уходит только готовый пост
+  const [title, setTitle] = useState(post?.title ?? '');
+  const [content, setContent] = useState(post?.content ?? '');
   const [sending, setSending] = useState(false);
 
   useLayoutEffect(() => {
     navigation.setOptions({ title: isEdit ? 'Редактирование' : 'Новый пост' });
   }, [navigation, isEdit]);
-
-  // В режиме редактирования подставляем текущие значения с сервера.
-  useEffect(() => {
-    if (id === undefined) return;
-    let cancelled = false;
-    getPost(id)
-      .then((post) => {
-        if (cancelled) return;
-        setTitle(post.title);
-        setContent(post.content);
-      })
-      .catch((e) => {
-        if (cancelled) return;
-        Alert.alert('Ошибка', e instanceof Error ? e.message : 'Не удалось загрузить');
-        navigation.goBack();
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [id, navigation]);
 
   const canSubmit = title.trim().length > 0 && content.trim().length > 0 && !sending;
 
@@ -70,12 +50,10 @@ export default function PostFormScreen({ route, navigation }: Props) {
     setSending(true);
     try {
       if (isEdit) {
-        await updatePost(id, input);
+        await editPost(id, input);
         Alert.alert('Готово', 'Пост обновлён');
       } else {
-        await createPost(input);
-        setTitle('');
-        setContent('');
+        await addPost(input);
         Alert.alert('Готово', 'Пост опубликован');
       }
       navigation.goBack();
@@ -84,14 +62,6 @@ export default function PostFormScreen({ route, navigation }: Props) {
     } finally {
       setSending(false);
     }
-  }
-
-  if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={colors.accent} />
-      </View>
-    );
   }
 
   return (
@@ -137,12 +107,6 @@ export default function PostFormScreen({ route, navigation }: Props) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: colors.background },
-  center: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: colors.background,
-  },
   container: { padding: 16, gap: 8 },
   label: { fontSize: 15, fontWeight: '600', color: colors.text, marginTop: 8 },
   input: {

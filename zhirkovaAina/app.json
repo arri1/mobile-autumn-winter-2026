@@ -1,15 +1,18 @@
 {
   "expo": {
-    "name": "my-app",
-    "slug": "my-app",
+    "name": "zhirkovaAina-lab6",
+    "slug": "zhirkovaAina-lab6",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
+    "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.zhirkovaaina.llamachat"
     },
     "android": {
+      "package": "com.zhirkovaaina.llamachat",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -20,6 +23,14 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "llama.rn"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "b18c8383-50bc-43ac-906f-31d4fd94f041"
+      }
     }
   }
 }

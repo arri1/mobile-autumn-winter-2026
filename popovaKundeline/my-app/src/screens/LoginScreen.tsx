@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useAuth } from '../auth/AuthContext';
+import { useAuthStore } from '../store/authStore';
 import { AuthStackParamList } from '../../App';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
@@ -23,8 +23,8 @@ type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function LoginScreen({ navigation }: Props) {
-    const { signIn } = useAuth();
-
+    const signIn = useAuthStore((s) => s.login);
+    
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);

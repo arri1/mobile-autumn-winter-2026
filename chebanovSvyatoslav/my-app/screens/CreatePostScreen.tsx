@@ -9,7 +9,6 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  View,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 
@@ -19,23 +18,19 @@ export default function CreatePostScreen() {
   const navigation = useNavigation();
 
   const [title, setTitle] = useState('');
-  const [body, setBody] = useState('');
+  const [content, setContent] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const canSubmit = title.trim().length > 0 && body.trim().length > 0;
+  const canSubmit = title.trim() !== '' && content.trim() !== '' && !submitting;
 
   const onSubmit = async () => {
     if (!canSubmit) return;
     try {
       setSubmitting(true);
-      const created = await createPost({
-        title: title.trim(),
-        body: body.trim(),
-        userId: 1,
-      });
-      Alert.alert('Готово', `Пост #${created.id} создан (на сервере не сохранится)`);
+      const created = await createPost(title.trim(), content.trim());
+      Alert.alert('Готово', `Пост #${created.id} создан`);
       setTitle('');
-      setBody('');
+      setContent('');
       navigation.goBack();
     } catch (e) {
       Alert.alert('Ошибка', e instanceof Error ? e.message : 'Не удалось отправить');
@@ -55,15 +50,15 @@ export default function CreatePostScreen() {
           style={styles.input}
           value={title}
           onChangeText={setTitle}
-          placeholder="Например: Мой первый пост"
+          placeholder="Чебанов: мой пост"
           editable={!submitting}
         />
 
         <Text style={styles.label}>Текст</Text>
         <TextInput
           style={[styles.input, styles.textarea]}
-          value={body}
-          onChangeText={setBody}
+          value={content}
+          onChangeText={setContent}
           placeholder="Напиши что-нибудь..."
           multiline
           numberOfLines={5}
@@ -72,10 +67,10 @@ export default function CreatePostScreen() {
 
         <Pressable
           onPress={onSubmit}
-          disabled={!canSubmit || submitting}
+          disabled={!canSubmit}
           style={({ pressed }) => [
             styles.button,
-            (!canSubmit || submitting) && styles.buttonDisabled,
+            !canSubmit && styles.buttonDisabled,
             pressed && styles.pressed,
           ]}
         >

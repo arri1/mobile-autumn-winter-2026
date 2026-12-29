@@ -47,6 +47,13 @@ UI: число по центру; кнопки Increment / Decrement / Reset.
 - [x] Просмотр списка постов (`SPECS/lab-posts.md`)
 - [x] Просмотр одного поста (`SPECS/lab-post-view.md`)
 
+## Пара 4
+
+- [x] POST поста (`createPost` в api.ts)
+- [x] CreatePostScreen: два поля → публикация
+- [x] После успеха пост виден в списке
+- Чем пользовался (ИИ / сам): Gemini
+
 ## Пара 5
 
 - [x] PUT поста (`updatePost` в api.ts)
@@ -63,4 +70,13 @@ UI: число по центру; кнопки Increment / Decrement / Reset.
 - [x] ChatScreen: автозагрузка Llama (Qwen 0.5B)
 - [x] streamText + fallback generateText
 - [x] SPECS/lab-chat-llama.md
+- Чем пользовался (ИИ / сам): Gemini
+
+## Пара 7
+
+- [x] zustand: store/authStore.ts (persist в AsyncStorage)
+- [x] store/postsStore.ts: fetch / add / edit / remove
+- [x] Навигация по token из стора, экран загрузки до гидрации
+- [x] Селекторы вместо useStore() целиком
+- [x] SPECS/lab-auth-store.md, SPECS/lab-posts-store.md
 - Чем пользовался (ИИ / сам): Gemini

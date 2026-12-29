@@ -7,9 +7,11 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
-import { colors, fonts, radius, spacing } from '../theme';
+import { useColors, Palette, fonts, radius, spacing } from '../theme';
 
 export default function NameScreen() {
+  const colors = useColors();
+  const styles = React.useMemo(() => makeStyles(colors), [colors]);
   const [name, setName] = useState('');
   const [focused, setFocused] = useState(false);
 
@@ -46,7 +48,7 @@ export default function NameScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   flex: {
     flex: 1,
     backgroundColor: colors.background,

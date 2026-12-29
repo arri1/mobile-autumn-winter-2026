@@ -9,9 +9,11 @@ import {
   ActivityIndicator,
 } from "react-native";
 
-import { registerUser } from "../../services/authApi";
+import { useAuthStore } from "../../src/store/authStore";
 
 export default function RegisterScreen({ onBack }: any) {
+  const register = useAuthStore((state) => state.register);
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -31,18 +33,14 @@ export default function RegisterScreen({ onBack }: any) {
     try {
       setLoading(true);
 
-      await registerUser(email.trim(), password);
+      await register(email.trim(), password);
 
-      Alert.alert(
-        "Успешно",
-        "Регистрация прошла успешно. Теперь вы можете войти.",
-        [
-          {
-            text: "OK",
-            onPress: onBack,
-          },
-        ],
-      );
+      Alert.alert("Успешно", "Регистрация прошла успешно.", [
+        {
+          text: "OK",
+          onPress: onBack,
+        },
+      ]);
     } catch (error) {
       Alert.alert(
         "Ошибка регистрации",

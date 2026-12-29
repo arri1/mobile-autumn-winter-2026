@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   ActivityIndicator,
   FlatList,
@@ -12,14 +11,9 @@ import {
   View,
 } from 'react-native';
 import { downloadModel, isModelDownloaded, llama } from '@react-native-ai/llama';
-import { generateText, streamText, type LanguageModel, type ModelMessage } from 'ai';
-import { colors } from '../../theme/colors';
-
-type ChatMessage = {
-  id: string;
-  role: 'user' | 'assistant';
-  content: string;
-};
+import { generateText, streamText, type ModelMessage } from 'ai';
+import { useChatStore, type ChatMessage } from '../../src/store/chatStore';
+import { useAppTheme } from '../../theme/useAppTheme';
 
 type ModelStatus =
   | { kind: 'checking' }
@@ -31,9 +25,8 @@ type ModelStatus =
 const SYSTEM_PROMPT =
   "You are a helpful assistant running entirely on the user's device. Be concise.";
 
-// ~0.6B Q4 — small enough for simulator demos
 const LLAMA_MODEL_ID = 'Qwen/Qwen2.5-0.5B-Instruct-GGUF/qwen2.5-0.5b-instruct-q4_k_m.gguf';
-const CHAT_HISTORY_KEY = '@chat_history_llama_v1';
+
 function nextId() {
   return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
@@ -48,102 +41,76 @@ function finishReasonLabel(reason: unknown): string {
 }
 
 export default function ChatScreen() {
+  const messages = useChatStore((state) => state.messages);
+  const addMessage = useChatStore((state) => state.addMessage);
+  const updateMessage = useChatStore((state) => state.updateMessage);
+  const removeMessage = useChatStore((state) => state.removeMessage);
+  const clearHistoryStore = useChatStore((state) => state.clearHistory);
+
+  const theme = useAppTheme();
+
   const [status, setStatus] = useState<ModelStatus>({ kind: 'checking' });
   const [input, setInput] = useState('');
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [sending, setSending] = useState(false);
+
   const abortRef = useRef<AbortController | null>(null);
   const listRef = useRef<FlatList<ChatMessage>>(null);
-  const modelRef = useRef<LanguageModel | null>(null);
+  type LlamaModel = ReturnType<typeof llama.languageModel>;
+  const modelRef = useRef<LlamaModel | null>(null);
   const llamaPathRef = useRef<string | null>(null);
-  const [historyLoaded, setHistoryLoaded] = useState(false);
   const isInitializingRef = useRef(false);
 
-const enableLlama = useCallback(async () => {
-  if (isInitializingRef.current || modelRef.current) return;
-  isInitializingRef.current = true;
+  const enableLlama = useCallback(async () => {
+    if (isInitializingRef.current || modelRef.current) return;
+    isInitializingRef.current = true;
 
-  try {
-    const cached = llamaPathRef.current != null || (await isModelDownloaded(LLAMA_MODEL_ID));
-    setStatus(cached ? { kind: 'loading' } : { kind: 'downloading', progress: 0 });
+    try {
+      const cached = llamaPathRef.current != null || (await isModelDownloaded(LLAMA_MODEL_ID));
+      setStatus(cached ? { kind: 'loading' } : { kind: 'downloading', progress: 0 });
 
-    const path =
-      llamaPathRef.current ??
-      (await downloadModel(LLAMA_MODEL_ID, (progress) => {
-        setStatus({ kind: 'downloading', progress: Math.round(progress.percentage) });
-      }));
-    llamaPathRef.current = path;
-    setStatus({ kind: 'loading' });
+      const path =
+        llamaPathRef.current ??
+        (await downloadModel(LLAMA_MODEL_ID, (progress) => {
+          setStatus({ kind: 'downloading', progress: Math.round(progress.percentage) });
+        }));
+      llamaPathRef.current = path;
+      setStatus({ kind: 'loading' });
 
-    const model = llama.languageModel(path, {
-      contextParams: {
-        n_ctx: 1024,
-        n_gpu_layers: 0,
-        use_mlock: false,
-        n_threads: 4,
-      },
-  });
+      const model = llama.languageModel(path, {
+        contextParams: {
+          n_ctx: 1024,
+          n_gpu_layers: 0,
+          use_mlock: false,
+          n_threads: 4,
+        },
+      });
 
-
-    await model.prepare();
-    modelRef.current = model;
-    setStatus({ kind: 'ready', label: 'On-device · Llama (Qwen 0.5B)' });
-  } catch (e) {
-    setStatus({
-      kind: 'unavailable',
-      reason: e instanceof Error ? e.message : 'Failed to load Llama model',
-    });
-  } finally {
-    isInitializingRef.current = false;
-  }
-}, []);
-
+      await model.prepare();
+      modelRef.current = model;
+      setStatus({ kind: 'ready', label: 'On-device · Llama (Qwen 0.5B)' });
+    } catch (e) {
+      setStatus({
+        kind: 'unavailable',
+        reason: e instanceof Error ? e.message : 'Failed to load Llama model',
+      });
+    } finally {
+      isInitializingRef.current = false;
+    }
+  }, []);
 
   useEffect(() => {
     void enableLlama();
     return () => {
       abortRef.current?.abort();
       void modelRef.current?.unload();
+      modelRef.current = null;
     };
   }, [enableLlama]);
 
-  // Загрузка сохраненной истории при открытии экрана
-  useEffect(() => {
-    (async () => {
-      try {
-        const saved = await AsyncStorage.getItem(CHAT_HISTORY_KEY);
-        if (saved) {
-          setMessages(JSON.parse(saved));
-        }
-      } catch (e) {
-        console.warn('Не удалось загрузить историю чата:', e);
-      } finally {
-        setHistoryLoaded(true);
-      }
-    })();
-  }, []);
-
-  // Сохранение истории в AsyncStorage (только когда не идет стриминг ответа)
-  useEffect(() => {
-    if (!historyLoaded || sending) return;
-
-    AsyncStorage.setItem(CHAT_HISTORY_KEY, JSON.stringify(messages)).catch((e) =>
-      console.warn('Не удалось сохранить историю чата:', e),
-    );
-  }, [messages, sending, historyLoaded]);
-
-  // Функция для очистки истории
-  const clearHistory = useCallback(async () => {
+  const handleClearHistory = useCallback(() => {
     if (sending) return;
-    setMessages([]);
-    await AsyncStorage.removeItem(CHAT_HISTORY_KEY);
-  }, [sending]);
-
-  const updateAssistant = useCallback((assistantId: string, content: string) => {
-    setMessages((current) =>
-      current.map((m) => (m.id === assistantId ? { ...m, content } : m)),
-    );
-  }, []);
+    clearHistoryStore();
+  }, [sending, clearHistoryStore]);
 
   const send = useCallback(async () => {
     const text = input.trim();
@@ -156,7 +123,8 @@ const enableLlama = useCallback(async () => {
 
     setInput('');
     setSending(true);
-    setMessages([...history, { id: assistantId, role: 'assistant', content: '' }]);
+    addMessage(userMessage);
+    addMessage({ id: assistantId, role: 'assistant', content: '' });
 
     const controller = new AbortController();
     abortRef.current = controller;
@@ -179,7 +147,7 @@ const enableLlama = useCallback(async () => {
       for await (const part of streamed.fullStream) {
         if (part.type === 'text-delta') {
           reply += part.text;
-          updateAssistant(assistantId, reply);
+          updateMessage(assistantId, reply);
         } else if (part.type === 'error') {
           throw part.error instanceof Error ? part.error : new Error(String(part.error));
         }
@@ -189,7 +157,7 @@ const enableLlama = useCallback(async () => {
         const finalText = await streamed.text;
         if (finalText.trim()) {
           reply = finalText;
-          updateAssistant(assistantId, reply);
+          updateMessage(assistantId, reply);
         }
       }
 
@@ -202,10 +170,10 @@ const enableLlama = useCallback(async () => {
         });
         reply = generated.text.trim();
         if (reply) {
-          updateAssistant(assistantId, reply);
+          updateMessage(assistantId, reply);
         } else {
           const reason = finishReasonLabel(generated.finishReason);
-          updateAssistant(
+          updateMessage(
             assistantId,
             reason === 'content-filter'
               ? 'The model blocked this reply.'
@@ -214,13 +182,27 @@ const enableLlama = useCallback(async () => {
         }
       }
     } catch (e) {
-      if (controller.signal.aborted) return;
-      updateAssistant(assistantId, e instanceof Error ? e.message : 'Something went wrong');
+      if (controller.signal.aborted) {
+        const currentMsg = useChatStore
+          .getState()
+          .messages.find((m) => m.id === assistantId);
+        if (!currentMsg || currentMsg.content.trim() === '') {
+          removeMessage(assistantId);
+        }
+        return;
+      }
+      updateMessage(assistantId, e instanceof Error ? e.message : 'Something went wrong');
     } finally {
       setSending(false);
       abortRef.current = null;
     }
-  }, [input, messages, sending, status, updateAssistant]);
+  }, [input, messages, sending, status, addMessage, updateMessage, removeMessage]);
+
+  const stop = useCallback(() => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setSending(false);
+  }, []);
 
   const canSend = input.trim() !== '' && !sending && status.kind === 'ready';
   const isBusy =
@@ -235,30 +217,33 @@ const enableLlama = useCallback(async () => {
 
   return (
     <KeyboardAvoidingView
-      style={styles.flex}
+      style={[styles.flex, { backgroundColor: theme.bg }]}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={88}
     >
-      <View style={styles.banner}>
+      <View style={[styles.banner, { borderBottomColor: theme.card }]}>
         {isBusy ? (
           <View style={styles.bannerRow}>
-            <ActivityIndicator color={colors.accent} />
-            <Text style={styles.bannerOk}>{busyLabel}</Text>
+            <ActivityIndicator color={theme.text} />
+            <Text style={[styles.bannerOk, { color: theme.text }]}>{busyLabel}</Text>
           </View>
         ) : status.kind === 'ready' ? (
           <View style={[styles.bannerRow, { justifyContent: 'space-between' }]}>
-            <Text style={styles.bannerOk}>{status.label}</Text>
+            <Text style={[styles.bannerOk, { color: theme.subtext }]}>{status.label}</Text>
             {messages.length > 0 && !sending && (
-              <Pressable onPress={() => void clearHistory()}>
-                <Text style={styles.clearBtnText}>Clear</Text>
+              <Pressable onPress={handleClearHistory}>
+                <Text style={[styles.clearBtnText, { color: theme.muted }]}>Clear</Text>
               </Pressable>
             )}
           </View>
         ) : (
           <View style={styles.bannerCol}>
-            <Text style={styles.bannerErr}>{status.reason}</Text>
-            <Pressable style={styles.fallbackBtn} onPress={() => void enableLlama()}>
-              <Text style={styles.fallbackBtnText}>Retry Llama</Text>
+            <Text style={[styles.bannerErr, { color: theme.dangerText }]}>{status.reason}</Text>
+            <Pressable
+              style={[styles.fallbackBtn, { backgroundColor: theme.card }]}
+              onPress={() => void enableLlama()}
+            >
+              <Text style={[styles.fallbackBtnText, { color: theme.text }]}>Retry Llama</Text>
             </Pressable>
           </View>
         )}
@@ -271,34 +256,64 @@ const enableLlama = useCallback(async () => {
         contentContainerStyle={styles.list}
         onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
         ListEmptyComponent={
-          <Text style={styles.empty}>Ask anything. Replies stay on this device.</Text>
+          <Text style={[styles.empty, { color: theme.muted }]}>
+            Ask anything. Replies stay on this device.
+          </Text>
         }
         renderItem={({ item }) => (
-          <View style={[styles.bubble, item.role === 'user' ? styles.bubbleUser : styles.bubbleAi]}>
-            <Text style={item.role === 'user' ? styles.bubbleUserText : styles.bubbleAiText}>
+          <View
+            style={[
+              styles.bubble,
+              item.role === 'user'
+                ? [styles.bubbleUser, { backgroundColor: theme.btnBg }]
+                : [styles.bubbleAi, { backgroundColor: theme.card }],
+            ]}
+          >
+            <Text
+              style={[
+                styles.bubbleText,
+                { color: item.role === 'user' ? theme.btnText : theme.text },
+              ]}
+            >
               {item.content || (sending ? '…' : '')}
             </Text>
           </View>
         )}
       />
 
-      <View style={styles.composer}>
+      <View style={[styles.composer, { borderTopColor: theme.card }]}>
         <TextInput
-          style={styles.input}
+          style={[
+            styles.input,
+            { backgroundColor: theme.card, color: theme.text },
+          ]}
           value={input}
           onChangeText={setInput}
           placeholder="Message"
-          placeholderTextColor={colors.textSecondary}
+          placeholderTextColor={theme.muted}
           editable={status.kind === 'ready' && !sending}
           multiline
         />
-        <Pressable
-          style={[styles.send, !canSend && styles.sendDisabled]}
-          onPress={() => void send()}
-          disabled={!canSend}
-        >
-          <Text style={styles.sendText}>{sending ? '…' : 'Send'}</Text>
-        </Pressable>
+        {sending ? (
+          <Pressable
+            style={[styles.stop, { backgroundColor: theme.dangerText }]}
+            onPress={stop}
+          >
+            <Text style={styles.stopText}>Stop</Text>
+          </Pressable>
+        ) : (
+          <Pressable
+            style={[
+              styles.send,
+              { backgroundColor: theme.btnBg },
+              !canSend && styles.sendDisabled,
+            ]}
+            onPress={() => void send()}
+            disabled={!canSend}
+          >
+            <Text style={[styles.sendText, { color: theme.btnText }]}>Send</Text>
+          </Pressable>
+        )}
       </View>
     </KeyboardAvoidingView>
   );
@@ -307,13 +322,11 @@ const enableLlama = useCallback(async () => {
 const styles = StyleSheet.create({
   flex: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   banner: {
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: colors.card,
   },
   bannerRow: {
     flexDirection: 'row',
@@ -324,28 +337,32 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   bannerOk: {
-    color: colors.accent,
     fontSize: 13,
     flexShrink: 1,
   },
   bannerErr: {
-    color: colors.error,
     fontSize: 13,
   },
+  stop: {
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  stopText: {
+    color: '#ffffff',
+    fontWeight: '700',
+  },
   clearBtnText: {
-    color: colors.textSecondary,
     fontSize: 13,
     fontWeight: '600',
   },
   fallbackBtn: {
     alignSelf: 'flex-start',
-    backgroundColor: colors.card,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 10,
   },
   fallbackBtnText: {
-    color: colors.accent,
     fontWeight: '600',
     fontSize: 13,
   },
@@ -355,7 +372,6 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   empty: {
-    color: colors.textSecondary,
     textAlign: 'center',
     marginTop: 40,
   },
@@ -367,18 +383,11 @@ const styles = StyleSheet.create({
   },
   bubbleUser: {
     alignSelf: 'flex-end',
-    backgroundColor: colors.accent,
   },
   bubbleAi: {
     alignSelf: 'flex-start',
-    backgroundColor: colors.card,
   },
-  bubbleUserText: {
-    color: colors.background,
-    fontSize: 16,
-  },
-  bubbleAiText: {
-    color: colors.textPrimary,
+  bubbleText: {
     fontSize: 16,
   },
   composer: {
@@ -386,22 +395,18 @@ const styles = StyleSheet.create({
     gap: 8,
     padding: 12,
     borderTopWidth: 1,
-    borderTopColor: colors.card,
     alignItems: 'flex-end',
   },
   input: {
     flex: 1,
     minHeight: 40,
     maxHeight: 120,
-    backgroundColor: colors.card,
-    color: colors.textPrimary,
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 16,
   },
   send: {
-    backgroundColor: colors.accent,
     borderRadius: 12,
     paddingHorizontal: 16,
     paddingVertical: 10,
@@ -410,7 +415,6 @@ const styles = StyleSheet.create({
     opacity: 0.4,
   },
   sendText: {
-    color: colors.background,
     fontWeight: '700',
   },
 });

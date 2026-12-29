@@ -8,10 +8,15 @@
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "plugins": [
-      "llama.rn"
+      "llama.rn",
+      "expo-secure-store"
     ],
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.anonymous.myapp",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {

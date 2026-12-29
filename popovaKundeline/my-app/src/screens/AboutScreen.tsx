@@ -1,8 +1,9 @@
 import {View, StyleSheet, Text, Pressable} from 'react-native';
-import { useAuth } from '../auth/AuthContext';
+import { useAuthStore } from '../store/authStore';
 
 export default function About() {
-    const { user, signOut } = useAuth();
+    const user = useAuthStore((s) => s.user);
+    const signOut = useAuthStore((s) => s.logout);
     return(
         <View style={styles.container}>
             <Text style={styles.title}>Обо мне</Text>

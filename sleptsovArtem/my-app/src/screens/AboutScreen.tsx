@@ -1,17 +1,32 @@
+import { useSettingsStore } from '../store/settingsStore';
+import { countMine, usePostsStore } from '../store/postsStore';
 import React from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
-import { colors, fonts, radius, spacing } from '../theme';
-import { useAuth } from '../auth/AuthContext';
+import { ScrollView, Switch, Alert, View, Text, StyleSheet, Pressable } from 'react-native';
+import { useColors, Palette, fonts, radius, spacing } from '../theme';
+import { useAuthStore } from '../store/authStore';
 
 export default function AboutScreen() {
-  const { user, signOut } = useAuth();
+  const colors = useColors();
+  const styles = React.useMemo(() => makeStyles(colors), [colors]);
+  const user = useAuthStore(s => s.user);
+  const signOut = useAuthStore(s => s.signOut);
+  const dark = useSettingsStore(s => s.dark);
+  const setDark = useSettingsStore(s => s.setDark);
+  const count = usePostsStore(s => user && countMine(s, user.id));
+  const loaded = usePostsStore(s => s.loaded);
+  const error = usePostsStore(s => s.error);
+  const load = usePostsStore(s => s.fetchPosts);
+
+  React.useEffect(() => {
+    if (!loaded) void load();
+  }, [loaded, load]);
 
   if (!user) {
     return null;
   }
 
   return (
-    <View style={styles.container}>
+    <ScrollView contentContainerStyle={styles.container}>
       <View style={styles.content}>
         <View style={styles.card}>
           <Text style={styles.title}>О приложении</Text>
@@ -35,10 +50,20 @@ export default function AboutScreen() {
           <Text style={styles.accountTitle}>Аккаунт</Text>
           <Text style={styles.email}>{user.email}</Text>
 
+          <View style={styles.metaRow}>
+            <Text style={styles.metaValue}>Мои посты</Text>
+            <Text style={styles.metaValue}>{loaded ? count : error ? '—' : '…'}</Text>
+          </View>
+          <View style={[styles.metaRow, { alignItems: 'center' }]}>
+            <Text style={styles.metaValue}>Тёмная тема</Text>
+            <Switch accessibilityLabel="Тёмная тема" value={dark} onValueChange={setDark}
+              trackColor={{ true: colors.primary, false: colors.surfaceStrong }} />
+          </View>
+
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Выйти из аккаунта"
-            onPress={signOut}
+            onPress={() => signOut().catch(() => Alert.alert('Не удалось стереть сессию на устройстве'))}
             style={({ pressed }) => [
               styles.logoutButton,
               pressed && styles.logoutPressed,
@@ -48,13 +73,13 @@ export default function AboutScreen() {
           </Pressable>
         </View>
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   container: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: 'center',
     padding: spacing.xl,
     backgroundColor: colors.background,

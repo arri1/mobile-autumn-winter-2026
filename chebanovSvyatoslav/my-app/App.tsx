@@ -1,3 +1,6 @@
+import ChatScreen from './screens/ChatScreen';
+import PostViewScreen from './screens/PostViewScreen';
+import EditPostScreen from './screens/EditPostScreen';
 import { Ionicons } from '@expo/vector-icons';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -19,9 +22,26 @@ const Stack = createNativeStackNavigator();
 function PostsStack() {
   return (
     <Stack.Navigator>
-      <Stack.Screen name="PostsList" component={PostsScreen} options={{ title: 'Посты' }} />
-      <Stack.Screen name="PostDetail" component={PostDetailScreen} options={{ title: 'Пост' }} />
-      <Stack.Screen name="CreatePost" component={CreatePostScreen} options={{ title: 'Новый пост' }} />
+      <Stack.Screen
+        name="PostsList"
+        component={PostsScreen}
+        options={{ title: 'Посты' }}
+      />
+      <Stack.Screen
+        name="PostView"
+        component={PostViewScreen}
+        options={{ title: 'Пост' }}
+      />
+      <Stack.Screen
+        name="CreatePost"
+        component={CreatePostScreen}
+        options={{ title: 'Новый пост' }}
+      />
+      <Stack.Screen
+        name="EditPost"
+        component={EditPostScreen}
+        options={{ title: 'Редактировать' }}
+      />
     </Stack.Navigator>
   );
 }
@@ -35,6 +55,7 @@ function Tabs() {
         tabBarIcon: ({ color, size }) => {
           let iconName: keyof typeof Ionicons.glyphMap = 'home-outline';
           if (route.name === 'Home') iconName = 'home-outline';
+          else if (route.name === 'Chat') iconName = 'chatbubble-outline';
           else if (route.name === 'Auth') iconName = 'log-in-outline';
           else if (route.name === 'Labs') iconName = 'flask-outline';
           else if (route.name === 'Name') iconName = 'text-outline';
@@ -51,6 +72,7 @@ function Tabs() {
       <Tab.Screen name="Effects" component={EffectsScreen} />
       <Tab.Screen name="Posts" component={PostsStack} options={{ headerShown: false }} />
       <Tab.Screen name="About" component={AboutScreen} />
+      <Tab.Screen name="Chat" component={ChatScreen} options={{ title: 'Chat' }} />
       <Tab.Screen name="Auth" component={AuthScreen} options={{ title: 'Registration',}}/>
     </Tab.Navigator>
   );

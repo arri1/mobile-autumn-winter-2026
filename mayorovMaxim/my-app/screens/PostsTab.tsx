@@ -1,78 +1,48 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import {
-  View,
-  Text,
-  FlatList,
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Alert,
+  View, Text, FlatList, ActivityIndicator, Pressable, StyleSheet, Alert,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { getPosts, deletePost, Post } from '../api';
+import { usePostsStore } from '../store/postsStore';
 
 export default function PostsTab() {
   const navigation = useNavigation<any>();
-  const [posts, setPosts] = useState<Post[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  async function load() {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await getPosts();
-      setPosts(data);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Не удалось загрузить');
-    } finally {
-      setLoading(false);
-    }
-  }
+  const posts = usePostsStore((s) => s.posts);
+  const loading = usePostsStore((s) => s.loading);
+  const error = usePostsStore((s) => s.error);
+  const fetchPosts = usePostsStore((s) => s.fetchPosts);
+  const removePost = usePostsStore((s) => s.removePost);
 
   useEffect(() => {
-    const unsubscribe = navigation.addListener('focus', load);
-    return unsubscribe;
-  }, [navigation]);
+    fetchPosts();
+  }, [fetchPosts]);
 
   function confirmDelete(id: number, title: string) {
-    Alert.alert(
-      'Удалить пост?',
-      `«${title}» будет удалён без возможности восстановления.`,
-      [
-        { text: 'Отмена', style: 'cancel' },
-        {
-          text: 'Удалить',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await deletePost(id);
-              setPosts((prev) => prev.filter((p) => p.id !== id));
-            } catch (e) {
-              Alert.alert(
-                'Ошибка',
-                e instanceof Error ? e.message : 'Не удалось удалить'
-              );
-            }
-          },
+    Alert.alert('Удалить пост?', `«${title}» будет удалён.`, [
+      { text: 'Отмена', style: 'cancel' },
+      {
+        text: 'Удалить',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await removePost(id);
+          } catch (e) {
+            Alert.alert('Ошибка', e instanceof Error ? e.message : 'Не удалось удалить');
+          }
         },
-      ]
-    );
+      },
+    ]);
   }
 
-  if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" />
-      </View>
-    );
+  if (loading && posts.length === 0) {
+    return <View style={styles.center}><ActivityIndicator size="large" /></View>;
   }
 
   if (error) {
     return (
       <View style={styles.center}>
         <Text style={styles.error}>{error}</Text>
-        <Pressable style={styles.btn} onPress={load}>
+        <Pressable style={styles.btn} onPress={fetchPosts}>
           <Text style={styles.btnText}>Повторить</Text>
         </Pressable>
       </View>
@@ -81,45 +51,28 @@ export default function PostsTab() {
 
   return (
     <View style={styles.flex}>
-      <Pressable
-        style={styles.createBtn}
-        onPress={() => navigation.navigate('PostCreate')}
-      >
+      <Pressable style={styles.createBtn} onPress={() => navigation.navigate('PostCreate')}>
         <Text style={styles.createBtnText}>+ Создать пост</Text>
       </Pressable>
-
       <FlatList
         data={posts}
         keyExtractor={(item) => String(item.id)}
         contentContainerStyle={styles.list}
+        refreshing={loading}
+        onRefresh={fetchPosts}
         ListEmptyComponent={<Text style={styles.empty}>Постов нет</Text>}
         renderItem={({ item }) => (
           <View style={styles.card}>
-            <Pressable
-              onPress={() => navigation.navigate('PostView', { id: item.id })}
-            >
+            <Pressable onPress={() => navigation.navigate('PostView', { id: item.id })}>
               <Text style={styles.title}>{item.title}</Text>
-              <Text style={styles.content} numberOfLines={2}>
-                {item.content}
-              </Text>
-              <Text style={styles.date}>
-                {new Date(item.created_at).toLocaleString('ru-RU')}
-              </Text>
+              <Text style={styles.content} numberOfLines={2}>{item.content}</Text>
+              <Text style={styles.date}>{new Date(item.created_at).toLocaleString('ru-RU')}</Text>
             </Pressable>
-
             <View style={styles.actions}>
-              <Pressable
-                style={styles.actionBtn}
-                onPress={() =>
-                  navigation.navigate('PostEdit', { id: item.id })
-                }
-              >
+              <Pressable style={styles.actionBtn} onPress={() => navigation.navigate('PostEdit', { id: item.id })}>
                 <Text style={styles.actionEdit}>Редактировать</Text>
               </Pressable>
-              <Pressable
-                style={styles.actionBtn}
-                onPress={() => confirmDelete(item.id, item.title)}
-              >
+              <Pressable style={styles.actionBtn} onPress={() => confirmDelete(item.id, item.title)}>
                 <Text style={styles.actionDelete}>Удалить</Text>
               </Pressable>
             </View>
@@ -129,7 +82,6 @@ export default function PostsTab() {
     </View>
   );
 }
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },

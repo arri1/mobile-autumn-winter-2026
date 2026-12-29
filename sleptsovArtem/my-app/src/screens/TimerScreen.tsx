@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { colors, fonts, spacing } from '../theme';
+import { useColors, Palette, fonts, spacing } from '../theme';
 
 function formatTime(totalSeconds: number) {
   const minutes = Math.floor(totalSeconds / 60)
@@ -11,6 +11,8 @@ function formatTime(totalSeconds: number) {
 }
 
 export default function TimerScreen() {
+  const colors = useColors();
+  const styles = React.useMemo(() => makeStyles(colors), [colors]);
   const [seconds, setSeconds] = useState(0);
 
   useEffect(() => {
@@ -33,7 +35,7 @@ export default function TimerScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: 'center',

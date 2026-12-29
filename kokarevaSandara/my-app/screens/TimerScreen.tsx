@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
+import { useAppTheme } from '../theme/useAppTheme';
 
 export default function TimerScreen() {
   const [seconds, setSeconds] = useState(0);
-
+  const theme = useAppTheme();
   useEffect(() => {
     const id = setInterval(() => {
       setSeconds((s) => s + 1);
@@ -13,9 +14,9 @@ export default function TimerScreen() {
   }, []);
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.label}>Секунд на экране</Text>
-      <Text style={styles.value}>{seconds}</Text>
+    <View style={[styles.container, { backgroundColor: theme.bg }]}>
+      <Text style={[styles.label, { color: theme.text }]}>Секунд на экране</Text>
+      <Text style={[styles.value, { color: theme.text }]}>{seconds}</Text>
     </View>
   );
 }

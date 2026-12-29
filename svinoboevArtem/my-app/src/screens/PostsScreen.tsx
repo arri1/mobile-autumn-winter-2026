@@ -1,60 +1,27 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { formatDate, getPosts, isMine, type Post } from '../api';
+import { formatDate, isMine } from '../api';
 import { Button } from '../components';
+import { usePostsStore } from '../store/postsStore';
 import { colors } from '../theme';
 import type { PostsStackParamList } from '../navigation/types';
 
 type Props = NativeStackScreenProps<PostsStackParamList, 'PostsList'>;
 
-// Лаба «Просмотр списка постов»: GET /posts. Спека: SPECS/lab-posts.md
+// Список постов из стора. Спеки: SPECS/lab-posts.md, SPECS/lab-posts-store.md
 export default function PostsScreen({ navigation }: Props) {
-  const [posts, setPosts] = useState<Post[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const posts = usePostsStore((s) => s.posts);
+  const loading = usePostsStore((s) => s.loading);
+  const error = usePostsStore((s) => s.error);
+  const fetchPosts = usePostsStore((s) => s.fetchPosts);
 
-  const load = useCallback(async () => {
-    setError(null);
-    try {
-      setPosts(await getPosts());
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Не удалось загрузить');
-    }
-  }, []);
-
-  async function firstLoad() {
-    setLoading(true);
-    await load();
-    setLoading(false);
-  }
-
-  // fetch — в эффекте с [], а не в теле компонента: иначе setState → рендер → fetch → …
+  // один раз при открытии, дальше список меняют сами экшены стора
   useEffect(() => {
-    firstLoad();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    fetchPosts();
+  }, [fetchPosts]);
 
-  // После создания/правки/удаления возвращаемся на список — тихо обновляем его.
-  const skipFirstFocus = useRef(true);
-  useEffect(() => {
-    return navigation.addListener('focus', () => {
-      if (skipFirstFocus.current) {
-        skipFirstFocus.current = false;
-        return;
-      }
-      load();
-    });
-  }, [navigation, load]);
-
-  async function onRefresh() {
-    setRefreshing(true);
-    await load();
-    setRefreshing(false);
-  }
-
-  if (loading) {
+  if (loading && posts.length === 0) {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color={colors.accent} />
@@ -62,11 +29,11 @@ export default function PostsScreen({ navigation }: Props) {
     );
   }
 
-  if (error && posts.length === 0) {
+  if (error) {
     return (
       <View style={styles.center}>
         <Text style={styles.error}>{error}</Text>
-        <Button title="Повторить" onPress={firstLoad} />
+        <Button title="Повторить" onPress={fetchPosts} />
       </View>
     );
   }
@@ -77,8 +44,8 @@ export default function PostsScreen({ navigation }: Props) {
       data={posts}
       keyExtractor={(item) => String(item.id)}
       contentContainerStyle={styles.list}
-      refreshing={refreshing}
-      onRefresh={onRefresh}
+      refreshing={loading}
+      onRefresh={fetchPosts}
       ListHeaderComponent={
         <Button title="+ Новый пост" onPress={() => navigation.navigate('PostForm')} />
       }

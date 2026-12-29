@@ -3,6 +3,8 @@ import { NavigationContainer } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
+import { useAuthStore } from "./src/store/authStore";
+import { ActivityIndicator, View } from "react-native";
 
 import WelcomeScreen from "./screens/WelcomeScreen";
 import AboutUsScreen from "./screens/AboutUsScreen";
@@ -15,7 +17,7 @@ import CreatePostScreen from "./screens/CreatePostScreen";
 import EditPostScreen from "./screens/EditPostScreen";
 import LoginScreen from "./screens/auth/LoginScreen";
 import RegisterScreen from "./screens/auth/RegisterScreen";
-import { AuthResponse } from "./services/authApi";
+import ChatScreen from "./screens/ChatScreen";
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -139,33 +141,43 @@ function MainApp({ onLogout }: { onLogout: () => void }) {
           ),
         }}
       />
+      <Tab.Screen
+        name="ИИ-чат"
+        component={ChatScreen}
+        options={{
+          title: "ИИ-чат",
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="chatbubbles" color={color} size={size} />
+          ),
+        }}
+      />
     </Tab.Navigator>
   );
 }
 
 export default function App() {
-  const [authData, setAuthData] = useState<AuthResponse | null>(null);
+  const token = useAuthStore((state) => state.token);
+  const hasHydrated = useAuthStore((state) => state.hasHydrated);
+  const logout = useAuthStore((state) => state.logout);
+
   const [showRegister, setShowRegister] = useState(false);
 
-  const handleLogin = (data: AuthResponse) => {
-    setAuthData(data);
-  };
-
-  const handleLogout = () => {
-    setAuthData(null);
-  };
+  if (!hasHydrated) {
+    return (
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+        <ActivityIndicator size="large" />
+      </View>
+    );
+  }
 
   return (
     <NavigationContainer>
-      {authData ? (
-        <MainApp onLogout={handleLogout} />
+      {token ? (
+        <MainApp onLogout={logout} />
       ) : showRegister ? (
         <RegisterScreen onBack={() => setShowRegister(false)} />
       ) : (
-        <LoginScreen
-          onLogin={handleLogin}
-          onRegister={() => setShowRegister(true)}
-        />
+        <LoginScreen onRegister={() => setShowRegister(true)} />
       )}
     </NavigationContainer>
   );

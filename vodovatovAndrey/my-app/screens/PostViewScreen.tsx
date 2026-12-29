@@ -1,5 +1,4 @@
-import { useCallback, useState } from "react";
-import { useFocusEffect } from "@react-navigation/native";
+import { usePostsStore } from "../src/store/postsStore";
 import {
   View,
   Text,
@@ -10,75 +9,17 @@ import {
   Alert,
 } from "react-native";
 
-import { getPost, deletePost, Post } from "../api";
-
 export default function PostViewScreen({ route, navigation }: any) {
   const id = route.params.id as number;
 
-  const [post, setPost] = useState<Post | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  useFocusEffect(
-    useCallback(() => {
-      let cancelled = false;
-
-      async function loadPost() {
-        try {
-          setLoading(true);
-          setError("");
-
-          const data = await getPost(id);
-
-          if (!cancelled) {
-            setPost(data);
-          }
-        } catch (e) {
-          if (!cancelled) {
-            setError(
-              e instanceof Error ? e.message : "Не удалось загрузить пост",
-            );
-          }
-        } finally {
-          if (!cancelled) {
-            setLoading(false);
-          }
-        }
-      }
-
-      loadPost();
-
-      return () => {
-        cancelled = true;
-      };
-    }, [id]),
+  const post = usePostsStore((state) =>
+    state.posts.find((item) => item.id === id),
   );
 
-  if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color="#171717" />
-        <Text style={styles.message}>Загрузка поста...</Text>
-      </View>
-    );
-  }
-
-  if (error || !post) {
-    return (
-      <View style={styles.center}>
-        <Text style={styles.error}>{error || "Пост не найден"}</Text>
-
-        <Pressable style={styles.button} onPress={() => navigation.goBack()}>
-          <Text style={styles.buttonText}>Назад</Text>
-        </Pressable>
-      </View>
-    );
-  }
+  const removePost = usePostsStore((state) => state.removePost);
 
   async function handleDelete() {
-    if (!post) {
-      return;
-    }
+    if (!post) return;
 
     Alert.alert(
       "Удаление поста",
@@ -93,19 +34,31 @@ export default function PostViewScreen({ route, navigation }: any) {
           style: "destructive",
           onPress: async () => {
             try {
-              setLoading(true);
-              setError("");
-
-              await deletePost(post.id);
-
+              await removePost(post.id);
               navigation.goBack();
-            } catch (e) {
-              setLoading(false);
-              setError("Не удалось удалить пост");
+            } catch (error) {
+              Alert.alert(
+                "Ошибка",
+                error instanceof Error
+                  ? error.message
+                  : "Не удалось удалить пост",
+              );
             }
           },
         },
       ],
+    );
+  }
+
+  if (!post) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.error}>Пост не найден</Text>
+
+        <Pressable style={styles.button} onPress={() => navigation.goBack()}>
+          <Text style={styles.buttonText}>Назад</Text>
+        </Pressable>
+      </View>
     );
   }
 
@@ -118,6 +71,7 @@ export default function PostViewScreen({ route, navigation }: any) {
       </Text>
 
       <Text style={styles.content}>{post.content}</Text>
+
       <View style={styles.buttonContainer}>
         <View style={styles.actionButtons}>
           <Pressable
@@ -132,19 +86,21 @@ export default function PostViewScreen({ route, navigation }: any) {
           >
             <Text style={styles.buttonText}>Изменить</Text>
           </Pressable>
+
           <Pressable
             style={[styles.button, styles.deleteButton]}
             onPress={handleDelete}
           >
             <Text style={styles.buttonText}>Удалить</Text>
           </Pressable>
-          <Pressable
-            style={[styles.button, styles.backButton]}
-            onPress={() => navigation.goBack()}
-          >
-            <Text style={styles.buttonText}>Назад</Text>
-          </Pressable>
         </View>
+
+        <Pressable
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}
+        >
+          <Text style={styles.buttonText}>Назад</Text>
+        </Pressable>
       </View>
     </ScrollView>
   );

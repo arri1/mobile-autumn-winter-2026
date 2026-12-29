@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { useAppTheme } from '../theme/useAppTheme';
+
 
 export default function CounterScreen() {
   const [count, setCount] = useState(0);
-
+  const theme = useAppTheme();
   return (
-    <View style={styles.container}>
-      <Text style={styles.value}>{count}</Text>
+    <View style={[styles.container, { backgroundColor: theme.bg }]}>
+      <Text style={[styles.value, { color: theme.text }]}>{count}</Text>
 
       <View style={styles.row}>
         <Pressable style={styles.btn} onPress={() => setCount(c => Math.max(0, c - 1))}>

@@ -9,9 +9,11 @@ import {
   ActivityIndicator,
 } from "react-native";
 
-import { loginUser } from "../../services/authApi";
+import { useAuthStore } from "../../src/store/authStore";
 
-export default function LoginScreen({ onLogin, onRegister }: any) {
+export default function LoginScreen({ onRegister }: any) {
+  const login = useAuthStore((state) => state.login);
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -25,9 +27,7 @@ export default function LoginScreen({ onLogin, onRegister }: any) {
     try {
       setLoading(true);
 
-      const data = await loginUser(email.trim(), password);
-
-      onLogin(data);
+      await login(email.trim(), password);
     } catch (error) {
       Alert.alert(
         "Ошибка входа",
@@ -40,7 +40,7 @@ export default function LoginScreen({ onLogin, onRegister }: any) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Добро пожаловать!</Text>
+      <Text style={styles.title}>Добро пожаловать!!</Text>
       <Text style={styles.subtitle}>Войдите в свой аккаунт</Text>
 
       <TextInput

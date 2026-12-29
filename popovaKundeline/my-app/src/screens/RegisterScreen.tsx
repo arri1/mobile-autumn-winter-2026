@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useAuth } from '../auth/AuthContext';
+import { useAuthStore } from '../store/authStore';
 import { AuthStackParamList } from '../../App';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Register'>;
@@ -29,7 +29,7 @@ type Errors = {
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function RegisterScreen({ navigation }: Props) {
-    const { signUp } = useAuth();
+    const signUp = useAuthStore((s) => s.register);
 
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');

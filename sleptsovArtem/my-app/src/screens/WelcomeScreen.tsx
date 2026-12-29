@@ -1,8 +1,10 @@
 import React from 'react';
 import { View, Text, StyleSheet, Pressable, Alert } from 'react-native';
-import { colors, fonts, radius, spacing } from '../theme';
+import { useColors, Palette, fonts, radius, spacing } from '../theme';
 
 const WelcomeScreen = () => {
+  const colors = useColors();
+  const styles = React.useMemo(() => makeStyles(colors), [colors]);
   const handleStart = () => {
     Alert.alert('my-app', 'Вы нажали кнопку');
   };
@@ -36,7 +38,7 @@ const WelcomeScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: 'center',
@@ -94,7 +96,7 @@ const styles = StyleSheet.create({
   buttonText: {
     fontFamily: fonts.semibold,
     fontSize: 15,
-    color: colors.white,
+    color: colors.onPrimary,
   },
 });
 

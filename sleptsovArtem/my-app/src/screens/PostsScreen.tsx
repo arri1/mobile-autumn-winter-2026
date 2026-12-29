@@ -1,4 +1,4 @@
-import React, { useCallback, useLayoutEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect } from 'react';
 import {
   View,
   Text,
@@ -7,9 +7,9 @@ import {
   Pressable,
   StyleSheet,
 } from 'react-native';
-import { getPosts, Post } from '../api';
-import { useNavigation, useFocusEffect } from '@react-navigation/native';
-import { colors, fonts, radius, spacing } from '../theme';
+import { usePostsStore } from '../store/postsStore';
+import { useNavigation } from '@react-navigation/native';
+import { useColors, Palette, fonts, radius, spacing } from '../theme';
 
 function pad(value: number) {
   return String(value).padStart(2, '0');
@@ -34,23 +34,18 @@ function postsCountLabel(count: number) {
 }
 
 export default function PostsScreen() {
-  const [posts, setPosts] = useState<Post[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const colors = useColors();
+  const styles = React.useMemo(() => makeStyles(colors), [colors]);
+  const posts = usePostsStore(s => s.posts);
+  const loading = usePostsStore(s => s.loading);
+  const loaded = usePostsStore(s => s.loaded);
+  const error = usePostsStore(s => s.error);
+  const load = usePostsStore(s => s.fetchPosts);
   const navigation = useNavigation<any>();
 
-  async function load(showSpinner = false) {
-    if (showSpinner) setLoading(true);
-    setError(null);
-    try {
-      const data = await getPosts();
-      setPosts(data);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Не удалось загрузить');
-    } finally {
-      setLoading(false);
-    }
-  }
+  useEffect(() => {
+    if (!loaded) void load();
+  }, [loaded, load]);
 
   useLayoutEffect(() => {
     navigation.setOptions({
@@ -58,6 +53,7 @@ export default function PostsScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Создать новый пост"
+          disabled={!loaded}
           onPress={() => navigation.navigate('CreatePost')}
           style={({ pressed }) => [
             styles.headerButton,
@@ -68,15 +64,9 @@ export default function PostsScreen() {
         </Pressable>
       ),
     });
-  }, [navigation]);
+  }, [navigation, styles, loaded]);
 
-  useFocusEffect(
-    useCallback(() => {
-      load();
-    }, [])
-  );
-
-  if (loading) {
+  if (!loaded && !error) {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color={colors.primary} />
@@ -85,14 +75,14 @@ export default function PostsScreen() {
     );
   }
 
-  if (error) {
+  if (error && !posts.length) {
     return (
       <View style={styles.center}>
         <Text style={styles.error}>{error}</Text>
         <Pressable
           accessibilityRole="button"
           style={styles.button}
-          onPress={() => load(true)}
+          onPress={load}
         >
           <Text style={styles.buttonText}>Повторить</Text>
         </Pressable>
@@ -103,13 +93,15 @@ export default function PostsScreen() {
   return (
     <FlatList
       data={posts}
+      refreshing={loading}
+      onRefresh={load}
       keyExtractor={item => String(item.id)}
       contentContainerStyle={[
         styles.list,
         posts.length === 0 && styles.listEmpty,
       ]}
       ListHeaderComponent={
-        posts.length > 0 ? (
+        error ? <Text style={styles.error}>{error}</Text> : posts.length > 0 ? (
           <Text style={styles.count}>{postsCountLabel(posts.length)}</Text>
         ) : undefined
       }
@@ -146,7 +138,7 @@ export default function PostsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   headerButton: {
     paddingHorizontal: spacing.xs,
     paddingVertical: spacing.xs,
@@ -257,7 +249,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
   },
   buttonText: {
-    color: colors.white,
+    color: colors.onPrimary,
     fontFamily: fonts.semibold,
     fontSize: 15,
   },

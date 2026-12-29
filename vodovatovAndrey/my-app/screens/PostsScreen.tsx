@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
-import { useFocusEffect } from "@react-navigation/native";
+import { useEffect } from "react";
 import {
   View,
   Text,
@@ -10,36 +9,20 @@ import {
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 
-import { getPosts, Post } from "../api";
-
+import { usePostsStore } from "../src/store/postsStore";
 export default function PostsScreen() {
   const navigation = useNavigation<any>();
 
-  const [posts, setPosts] = useState<Post[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const posts = usePostsStore((state) => state.posts);
+  const loading = usePostsStore((state) => state.loading);
+  const error = usePostsStore((state) => state.error);
+  const fetchPosts = usePostsStore((state) => state.fetchPosts);
 
-  async function loadPosts() {
-    try {
-      setError("");
-      setLoading(true);
+  useEffect(() => {
+    fetchPosts();
+  }, [fetchPosts]);
 
-      const data = await getPosts();
-      setPosts(data);
-    } catch (e) {
-      setError("Не удалось загрузить посты");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useFocusEffect(
-    useCallback(() => {
-      loadPosts();
-    }, []),
-  );
-
-  if (loading) {
+  if (loading && posts.length === 0) {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color="#171717" />
@@ -53,7 +36,7 @@ export default function PostsScreen() {
       <View style={styles.center}>
         <Text style={styles.message}>{error}</Text>
 
-        <Pressable style={styles.button} onPress={loadPosts}>
+        <Pressable style={styles.button} onPress={fetchPosts}>
           <Text style={styles.buttonText}>Повторить</Text>
         </Pressable>
       </View>
@@ -63,15 +46,19 @@ export default function PostsScreen() {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Список постов</Text>
+
       <Pressable
         style={styles.createButton}
         onPress={() => navigation.navigate("CreatePost")}
       >
         <Text style={styles.createButtonText}>+ Создать пост</Text>
       </Pressable>
+
       <FlatList
         data={posts}
         keyExtractor={(item) => String(item.id)}
+        refreshing={loading}
+        onRefresh={fetchPosts}
         ListEmptyComponent={<Text style={styles.message}>Постов пока нет</Text>}
         renderItem={({ item }) => (
           <Pressable

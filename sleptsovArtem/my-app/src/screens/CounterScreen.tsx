@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, fonts, radius, spacing } from '../theme';
+import { useColors, Palette, fonts, radius, spacing } from '../theme';
 
 const CounterScreen = () => {
+  const colors = useColors();
+  const styles = React.useMemo(() => makeStyles(colors), [colors]);
   const [count, setCount] = useState(0);
   const isZero = count === 0;
 
@@ -51,7 +53,7 @@ const CounterScreen = () => {
               pressed && styles.pressed,
             ]}
           >
-            <Ionicons name="add" size={26} color={colors.white} />
+            <Ionicons name="add" size={26} color={colors.onPrimary} />
           </Pressable>
         </View>
 
@@ -73,7 +75,7 @@ const CounterScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: 'center',

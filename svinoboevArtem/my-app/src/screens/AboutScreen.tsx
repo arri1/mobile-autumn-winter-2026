@@ -1,4 +1,6 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Button } from '../components';
+import { useAuthStore } from '../store/authStore';
 import { colors } from '../theme';
 
 const LABS = [
@@ -10,9 +12,13 @@ const LABS = [
   'Пара 4 — создание поста',
   'Пара 5 — редактирование и удаление своих постов',
   'Пара 6 — чат с Llama прямо на телефоне',
+  'Пара 7 — вход и посты через Zustand',
 ];
 
 export default function AboutScreen() {
+  const user = useAuthStore((s) => s.user);
+  const logout = useAuthStore((s) => s.logout);
+
   return (
     <ScrollView style={styles.flex} contentContainerStyle={styles.container}>
       <View style={styles.card}>
@@ -20,6 +26,10 @@ export default function AboutScreen() {
         <Text style={styles.meta}>Группа ИВТ-23-2 · СВФУ</Text>
         <Text style={styles.meta}>batteryofsprunk@gmail.com</Text>
       </View>
+
+      <Text style={styles.section}>Аккаунт</Text>
+      <Text style={styles.item}>Вошёл как {user?.email}</Text>
+      <Button title="Выйти" variant="secondary" onPress={logout} />
 
       <Text style={styles.section}>Что сделано</Text>
       {LABS.map((lab) => (
@@ -31,7 +41,7 @@ export default function AboutScreen() {
       <Text style={styles.section}>Стек</Text>
       <Text style={styles.item}>
         Expo SDK 57, React Native 0.86, TypeScript, React Navigation 7 (Bottom Tabs + Native
-        Stack), fetch.
+        Stack), Zustand, fetch.
       </Text>
     </ScrollView>
   );

@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { View, Text, TextInput, StyleSheet, Pressable } from "react-native";
-
-import { createPost } from "../api";
+import { usePostsStore } from "../src/store/postsStore";
 
 export default function CreatePostScreen({ navigation }: any) {
+  const addPost = usePostsStore((state) => state.addPost);
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
 
@@ -20,7 +20,7 @@ export default function CreatePostScreen({ navigation }: any) {
       setError("");
       setLoading(true);
 
-      await createPost(title, content);
+      await addPost(title.trim(), content.trim());
 
       navigation.goBack();
     } catch (e) {

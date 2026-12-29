@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { View, Text, TextInput, StyleSheet, Pressable } from "react-native";
 
-import { updatePost } from "../api";
+import { usePostsStore } from "../src/store/postsStore";
 
 export default function EditPostScreen({ route, navigation }: any) {
-  const { id, title: initialTitle, content: initialContent } = route.params;
+  const editPost = usePostsStore((state) => state.editPost);
 
+  const { id, title: initialTitle, content: initialContent } = route.params;
   const [title, setTitle] = useState(initialTitle);
   const [content, setContent] = useState(initialContent);
 
@@ -22,7 +23,7 @@ export default function EditPostScreen({ route, navigation }: any) {
       setError("");
       setLoading(true);
 
-      await updatePost(id, title.trim(), content.trim());
+      await editPost(id, title.trim(), content.trim());
 
       navigation.goBack();
     } catch (e) {

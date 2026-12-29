@@ -16,8 +16,10 @@ import {
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 
-import { colors, fonts } from './src/theme';
-import { AuthProvider, useAuth } from './src/auth/AuthContext';
+import { useColors, Palette, fonts } from './src/theme';
+import { useAuthStore } from './src/store/authStore';
+import { useSettingsStore } from './src/store/settingsStore';
+import { usePostsStore } from './src/store/postsStore';
 import LoginScreen from './src/screens/LoginScreen';
 import RegisterScreen from './src/screens/RegisterScreen';
 import WelcomeScreen from './src/screens/WelcomeScreen';
@@ -48,8 +50,9 @@ const TAB_ICONS: Record<
   About: { active: 'information-circle', inactive: 'information-circle-outline' },
 };
 
-const navigationTheme = {
+const navigationTheme = (colors: Palette, dark: boolean) => ({
   ...DefaultTheme,
+  dark,
   colors: {
     ...DefaultTheme.colors,
     primary: colors.primary,
@@ -59,9 +62,9 @@ const navigationTheme = {
     border: colors.border,
     notification: colors.primary,
   },
-};
+});
 
-const headerOptions = {
+const headerOptions = (colors: Palette) => ({
   headerStyle: {
     backgroundColor: colors.background,
     borderBottomWidth: 1,
@@ -75,13 +78,14 @@ const headerOptions = {
     color: colors.text,
   },
   headerTintColor: colors.text,
-};
+});
 
 function PostsStackScreen() {
+  const colors = useColors();
   return (
     <PostStack.Navigator
       screenOptions={{
-        ...headerOptions,
+        ...headerOptions(colors),
         contentStyle: { backgroundColor: colors.background },
       }}
     >
@@ -99,7 +103,7 @@ function PostsStackScreen() {
         name="CreatePost"
         component={CreatePostScreen}
         options={({ route }: any) => ({
-          title: route.params?.post ? 'Редактирование' : 'Новый пост',
+          title: route.params?.id != null ? 'Редактирование' : 'Новый пост',
         })}
       />
     </PostStack.Navigator>
@@ -107,10 +111,11 @@ function PostsStackScreen() {
 }
 
 function MainTabs() {
+  const colors = useColors();
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
-        ...headerOptions,
+        ...headerOptions(colors),
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.tabInactive,
         tabBarStyle: {
@@ -172,13 +177,14 @@ function MainTabs() {
       <Tab.Screen
         name="About"
         component={AboutScreen}
-        options={{ title: 'О нас', tabBarLabel: 'О нас' }}
+        options={{ title: 'Профиль', tabBarLabel: 'Профиль' }}
       />
     </Tab.Navigator>
   );
 }
 
 function AuthStackScreen() {
+  const colors = useColors();
   return (
     <AuthStack.Navigator
       screenOptions={{
@@ -193,12 +199,28 @@ function AuthStackScreen() {
 }
 
 function RootNavigator() {
-  const { user } = useAuth();
+  const token = useAuthStore(s => s.token);
 
-  return user ? <MainTabs /> : <AuthStackScreen />;
+  return token ? <MainTabs /> : <AuthStackScreen />;
 }
 
 export default function App() {
+  const colors = useColors();
+  const dark = useSettingsStore(s => s.dark);
+  const [ready, setReady] = React.useState(false);
+
+  React.useEffect(() => {
+    async function restore() {
+      await Promise.all([
+        useSettingsStore.persist.rehydrate(),
+        usePostsStore.persist.rehydrate(),
+      ]);
+      await useAuthStore.persist.rehydrate();
+      setReady(true);
+    }
+    void restore();
+  }, []);
+
   const [fontsLoaded, fontError] = useFonts({
     Manrope_400Regular,
     Manrope_500Medium,
@@ -208,10 +230,10 @@ export default function App() {
     ...Ionicons.font,
   });
 
-  if (!fontsLoaded && !fontError) {
+  if (!ready || (!fontsLoaded && !fontError)) {
     return (
-      <View style={styles.loading}>
-        <StatusBar style="dark" />
+      <View style={[styles.loading, { backgroundColor: colors.background }]}>
+        <StatusBar style={dark ? 'light' : 'dark'} />
         <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
@@ -219,12 +241,10 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
-      <AuthProvider>
-        <NavigationContainer theme={navigationTheme}>
-          <RootNavigator />
-        </NavigationContainer>
-      </AuthProvider>
+      <StatusBar style={dark ? 'light' : 'dark'} />
+      <NavigationContainer theme={navigationTheme(colors, dark)}>
+        <RootNavigator />
+      </NavigationContainer>
     </SafeAreaProvider>
   );
 }
@@ -234,6 +254,5 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.background,
   },
 });

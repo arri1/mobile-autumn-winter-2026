@@ -1,11 +1,9 @@
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, Pressable, View } from 'react-native';
-
+import { ActivityIndicator } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-
-import { AuthProvider, useAuth } from './src/auth/AuthContext';
+import { useAuthStore } from './src/store/authStore';
 import LoginScreen from './src/screens/LoginScreen';
 import RegisterScreen from './src/screens/RegisterScreen';
 
@@ -54,7 +52,9 @@ function PostsStack() {
       <Stack.Screen 
         name="PostForm" 
         component={PostFormScreen} 
-        options={{ title: 'Редактирование' }} 
+        options={({ route }) => ({
+          title: route.params?.id ? 'Редактирование' : 'Новый пост',
+        })}
       />
     </Stack.Navigator>
   );
@@ -127,18 +127,17 @@ function MainTabs() {
   );
 }
 
-function RootNavigator() {
-  const { user } = useAuth();
-  return user ? <MainTabs /> : <AuthStackScreen />;
-}
 
 export default function App() {
+  const token = useAuthStore((s) => s.token);
+  const hasHydrated = useAuthStore((s) => s.hasHydrated);
+  if (!hasHydrated) {
+    return <ActivityIndicator style={{ flex: 1 }} size="large" color="#0f7378" />;
+  }
   return (
-    <AuthProvider>
-      <NavigationContainer>
-        <StatusBar style="auto" />
-        <RootNavigator />
-      </NavigationContainer>
-    </AuthProvider>
+    <NavigationContainer>
+      <StatusBar style="auto" />
+      {token ? <MainTabs /> : <AuthStackScreen />}
+    </NavigationContainer>
   );
 }

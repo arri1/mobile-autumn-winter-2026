@@ -14,8 +14,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, fonts, radius, spacing } from '../theme';
-import { useAuth } from '../auth/AuthContext';
+import { useColors, Palette, fonts, radius, spacing } from '../theme';
+import { useAuthStore } from '../store/authStore';
 
 type FocusedField = 'email' | 'password' | null;
 
@@ -31,7 +31,9 @@ type Props = {
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function LoginScreen({ navigation }: Props) {
-  const { signIn } = useAuth();
+  const colors = useColors();
+  const styles = React.useMemo(() => makeStyles(colors), [colors]);
+  const signIn = useAuthStore(s => s.signIn);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -179,7 +181,7 @@ export default function LoginScreen({ navigation }: Props) {
                 ]}
               >
                 {submitting ? (
-                  <ActivityIndicator color={colors.white} />
+                  <ActivityIndicator color={colors.onPrimary} />
                 ) : (
                   <Text style={styles.buttonText}>Войти</Text>
                 )}
@@ -202,7 +204,7 @@ export default function LoginScreen({ navigation }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: colors.background,
@@ -306,7 +308,7 @@ const styles = StyleSheet.create({
   buttonText: {
     fontFamily: fonts.semibold,
     fontSize: 15,
-    color: colors.white,
+    color: colors.onPrimary,
   },
   footerLink: {
     marginTop: 20,
