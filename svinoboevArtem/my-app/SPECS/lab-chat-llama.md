@@ -20,9 +20,12 @@
 ## Как устроено
 
 - `src/polyfills.ts` импортируется первым в `index.ts`: в Hermes нет `ReadableStream` и `structuredClone`, без них AI SDK падает.
-- При открытии вкладки `loadModel()`: `isModelDownloaded` → `downloadModel` (с процентами) → `llama.languageModel(path)` → `prepare()`. Второй раз модель не качается, берётся из кэша.
+- Всё про модель в `src/llm.ts`: `isModelDownloaded` → `downloadModel` (с процентами) → `llama.languageModel(path)` → `prepare()`. Второй раз модель не качается, берётся с телефона.
+- `liveStore` хранит то, что происходит сейчас (состояние модели и ответ, который печатается), `chatStore` хранит переписку и сохраняет её на телефоне.
 - Пока модель не готова, поле и кнопка неактивны.
 - В Expo Go вместо чата показывается `ChatStubScreen`, остальные вкладки работают как обычно.
-- `send()` отправляет всю историю в `streamText` и дописывает пузырь по кусочкам из `fullStream`. Если стрим пустой, делаю `generateText`.
+- В `streamText` уходит вопрос и столько последних сообщений, сколько влезает в 2048 токенов. Пузырь дописывается по кусочкам из `fullStream`. Если стрим пустой, делаю `generateText`.
+- «Стоп» обрывает ответ, готовая часть остаётся. После ошибки есть «Повторить», «Очистить» стирает переписку.
+- На iOS 27 сборка падала при запуске, потому что в шаблоне Expo 57 нет сцен. Это чинит `plugins/withScene.js`.
 
-Файлы: `src/screens/ChatScreen.tsx`, `src/polyfills.ts`, `index.ts`, `app.json` (plugin `llama.rn`).
+Файлы: `src/screens/ChatScreen.tsx`, `src/llm.ts`, `src/store/liveStore.ts`, `src/store/chatStore.ts`, `src/polyfills.ts`, `index.ts`, `app.json` (plugin `llama.rn`).
