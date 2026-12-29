@@ -1,40 +1,31 @@
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { TextInput , ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ui } from '../ui';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { getPosts, Post } from '../api';
+import { usePostsStore } from '../store/postsStore';
 import type { PostsStackParamList } from './PostsStack';
 
 export default function PostsScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<PostsStackParamList>>();
-  const [posts, setPosts] = useState<Post[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const posts = usePostsStore(s => s.posts);
+  const loading = usePostsStore(s => s.loading);
+  const error = usePostsStore(s => s.error);
+  const fetchPosts = usePostsStore(s => s.fetchPosts);
+  const [query, setQuery] = useState('');
+  const term = query.trim().toLowerCase();
+  const filtered = posts.filter(p => [p.title, p.content].some(value => value.toLowerCase().includes(term)));
+  useEffect(() => { void fetchPosts(); }, [fetchPosts]);
 
-  async function load() {
-    setError(null);
-    try {
-      const data = await getPosts();
-      setPosts(data);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Не удалось загрузить');
-    } finally {
-      setLoading(false);
-    }
-  }
+  useLayoutEffect(() => {
+    navigation.setOptions({ headerRight: () => loading || error ? null : (
+      <Pressable accessibilityRole="button" style={{ padding: 12 }} onPress={() => navigation.navigate('Editor')}>
+        <Text style={{ color: '#111', fontWeight: '600', fontSize: 15 }}>+ Новый</Text>
+      </Pressable>
+    ) });
+  }, [navigation, loading, error]);
 
-  async function refresh() {
-    setRefreshing(true);
-    await load();
-    setRefreshing(false);
-  }
-
-  useEffect(() => {
-    load();
-  }, []);
-
-  if (loading) {
+  if (loading && !posts.length) {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" />
@@ -48,10 +39,7 @@ export default function PostsScreen() {
         <Text style={styles.error}>{error}</Text>
         <Pressable
           style={styles.button}
-          onPress={() => {
-            setLoading(true);
-            load();
-          }}
+          onPress={fetchPosts}
         >
           <Text style={styles.buttonText}>Повторить</Text>
         </Pressable>
@@ -61,12 +49,14 @@ export default function PostsScreen() {
 
   return (
     <FlatList
-      data={posts}
+      data={filtered}
+      keyboardShouldPersistTaps="handled"
+      ListHeaderComponent={<TextInput style={ui.input} placeholder="Поиск по постам" value={query} onChangeText={setQuery} />}
       keyExtractor={(item) => String(item.id)}
       contentContainerStyle={styles.list}
-      refreshing={refreshing}
-      onRefresh={refresh}
-      ListEmptyComponent={<Text style={styles.empty}>Постов нет</Text>}
+      refreshing={loading}
+      onRefresh={fetchPosts}
+      ListEmptyComponent={<Text style={styles.empty}>{term ? 'Ничего не найдено' : 'Постов нет'}</Text>}
       renderItem={({ item }) => (
         <Pressable
           style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
@@ -92,6 +82,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
   },
   list: {
+    width: '100%', maxWidth: 720, alignSelf: 'center',
     padding: 16,
     gap: 12,
   },

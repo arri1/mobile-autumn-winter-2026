@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useAuthStore } from '../store/authStore';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -9,7 +9,8 @@ import {
 } from 'react-native';
 
 export default function NameScreen() {
-  const [name, setName] = useState('');
+  const name = useAuthStore(s => s.user?.name ?? '');
+  const setName = useAuthStore(s => s.setName);
 
   return (
     <KeyboardAvoidingView
@@ -20,7 +21,7 @@ export default function NameScreen() {
         <Text style={styles.label}>Как тебя зовут?</Text>
         <TextInput
           style={styles.input}
-          value={name}
+          maxLength={40} value={name}
           onChangeText={setName}
           placeholder="Имя"
           autoCapitalize="words"
@@ -38,7 +39,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   container: {
-    flex: 1,
+    flex: 1, width: '100%', maxWidth: 468, alignSelf: 'center',
     justifyContent: 'center',
     padding: 24,
     backgroundColor: '#fff',

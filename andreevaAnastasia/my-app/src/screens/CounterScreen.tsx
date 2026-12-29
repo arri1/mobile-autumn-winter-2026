@@ -8,19 +8,19 @@ export default function CounterScreen() {
     <View style={styles.container}>
       <Text style={styles.value}>{count}</Text>
       <View style={styles.row}>
-        <Pressable
-          style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+        <Pressable accessibilityRole="button" disabled={!count}
+          style={({ pressed }) => [styles.button, !count && { opacity: 0.35 }, pressed && styles.buttonPressed]}
           onPress={() => setCount((c) => Math.max(0, c - 1))}
         >
           <Text style={styles.buttonText}>−</Text>
         </Pressable>
-        <Pressable
+        <Pressable accessibilityRole="button"
           style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
           onPress={() => setCount(0)}
         >
-          <Text style={styles.buttonText}>Reset</Text>
+          <Text style={styles.buttonText}>Сбросить</Text>
         </Pressable>
-        <Pressable
+        <Pressable accessibilityRole="button"
           style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
           onPress={() => setCount((c) => c + 1)}
         >
