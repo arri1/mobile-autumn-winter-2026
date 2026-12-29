@@ -1,208 +1,243 @@
-import { useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  FlatList,
-  KeyboardAvoidingView,
-  Platform,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import { downloadModel, isModelDownloaded, llama } from '@react-native-ai/llama';
-import { generateText, streamText, type LanguageModel, type ModelMessage } from 'ai';
-import { Button } from '../components';
-import { colors } from '../theme';
+import { Ionicons } from '@expo/vector-icons';
+import { useHeaderHeight } from '@react-navigation/elements';
+import { useNavigation } from '@react-navigation/native';
+import * as Clipboard from 'expo-clipboard';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { useChatStore, type Message } from '../store/chatStore';
+import { useLiveStore, type ModelState } from '../store/liveStore';
+import { makeStyles, radius, space, type, useColors } from '../theme';
+import { Banner, Button } from '../ui';
+
+const EXAMPLES = ['Почему небо голубое?', 'Придумай имя рыжему коту', 'Что делает useEffect?'];
 
 // Пара 6: чат с моделью прямо на телефоне, без сервера. Спека: SPECS/lab-chat-llama.md
-const MODEL_ID = 'Qwen/Qwen2.5-0.5B-Instruct-GGUF/qwen2.5-0.5b-instruct-q4_k_m.gguf';
-const SYSTEM_PROMPT = 'Ты помощник, который работает прямо на телефоне. Отвечай коротко.';
-
-type Message = { id: string; role: 'user' | 'assistant'; text: string };
-
-type Status =
-  | { kind: 'downloading'; percent: number }
-  | { kind: 'loading' }
-  | { kind: 'ready' }
-  | { kind: 'error'; message: string };
-
+// Скачивание и streamText лежат в src/llm.ts, ход ответа в src/store/liveStore.ts.
 export default function ChatScreen() {
-  const [status, setStatus] = useState<Status>({ kind: 'loading' });
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [input, setInput] = useState('');
-  const [sending, setSending] = useState(false);
-  const modelRef = useRef<LanguageModel | null>(null);
+  const styles = useStyles();
+  const c = useColors();
+  const navigation = useNavigation();
+  const headerHeight = useHeaderHeight();
+  const messages = useChatStore((s) => s.messages);
+  const clear = useChatStore((s) => s.clear);
+  const model = useLiveStore((s) => s.model);
+  const busy = useLiveStore((s) => s.busy);
+  const { loadModel, ask, retry, stop } = useLiveStore.getState();
 
-  async function loadModel() {
-    try {
-      // модель качается один раз (~400 МБ), потом берётся из кэша
-      const cached = await isModelDownloaded(MODEL_ID);
-      setStatus(cached ? { kind: 'loading' } : { kind: 'downloading', percent: 0 });
+  const [text, setText] = useState('');
+  const ready = model.kind === 'ready';
+  const canSend = ready && !busy && text.trim() !== '';
+  const last = messages.at(-1);
+  // ответ не получился, его остановили или приложение закрыли, пока модель отвечала
+  const canRetry = ready && !busy && last && (last.role === 'user' || last.error || last.end === 'stopped');
 
-      const path = await downloadModel(MODEL_ID, (p) => {
-        setStatus({ kind: 'downloading', percent: Math.round(p.percentage) });
-      });
-
-      setStatus({ kind: 'loading' });
-      const model = llama.languageModel(path);
-      await model.prepare();
-      modelRef.current = model;
-      setStatus({ kind: 'ready' });
-    } catch (e) {
-      setStatus({ kind: 'error', message: e instanceof Error ? e.message : 'Не удалось загрузить модель' });
-    }
-  }
-
-  // модель грузится сама при открытии вкладки
+  // модель скачивается и загружается сама при открытии вкладки
   useEffect(() => {
     loadModel();
-  }, []);
+  }, [loadModel]);
 
-  function setAnswer(id: string, text: string) {
-    setMessages((list) => list.map((m) => (m.id === id ? { ...m, text } : m)));
+  useLayoutEffect(() => {
+    const askClear = () =>
+      Alert.alert('Очистить чат?', 'Все вопросы и ответы сотрутся с телефона.', [
+        { text: 'Отмена', style: 'cancel' },
+        { text: 'Очистить', style: 'destructive', onPress: clear },
+      ]);
+    navigation.setOptions({
+      headerRight: () =>
+        messages.length > 0 && !busy ? (
+          <Pressable accessibilityRole="button" hitSlop={12} onPress={askClear} style={styles.clear}>
+            <Text style={styles.clearText}>Очистить</Text>
+          </Pressable>
+        ) : null,
+    });
+  }, [navigation, messages.length, busy, clear, styles]);
+
+  function send() {
+    if (!canSend) return;
+    ask(text);
+    setText('');
   }
-
-  async function send() {
-    const text = input.trim();
-    const model = modelRef.current;
-    if (!text || sending || !model) return;
-
-    const userMsg: Message = { id: String(Date.now()), role: 'user', text };
-    const answerId = `${userMsg.id}-a`;
-    const history = [...messages, userMsg];
-
-    setInput('');
-    setSending(true);
-    setMessages([...history, { id: answerId, role: 'assistant', text: '' }]);
-
-    const modelMessages: ModelMessage[] = history.map((m) => ({ role: m.role, content: m.text }));
-
-    try {
-      let answer = '';
-      const result = streamText({ model, system: SYSTEM_PROMPT, messages: modelMessages });
-
-      // ответ приходит по кусочкам, сразу показываю их в пузыре
-      for await (const part of result.fullStream) {
-        if (part.type === 'text-delta') {
-          answer += part.text;
-          setAnswer(answerId, answer);
-        } else if (part.type === 'error') {
-          throw part.error instanceof Error ? part.error : new Error(String(part.error));
-        }
-      }
-
-      // иногда стрим приходит пустой, тогда пробую обычный generateText
-      if (!answer.trim()) {
-        const res = await generateText({ model, system: SYSTEM_PROMPT, messages: modelMessages });
-        answer = res.text.trim();
-        setAnswer(answerId, answer || 'Модель ничего не ответила, попробуй спросить по-другому.');
-      }
-    } catch (e) {
-      setAnswer(answerId, e instanceof Error ? e.message : 'Что-то пошло не так');
-    } finally {
-      setSending(false);
-    }
-  }
-
-  const ready = status.kind === 'ready';
 
   return (
     <KeyboardAvoidingView
       style={styles.flex}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      keyboardVerticalOffset={88}
+      keyboardVerticalOffset={headerHeight}
     >
-      <View style={styles.banner}>
-        {status.kind === 'downloading' && (
-          <View style={styles.row}>
-            <ActivityIndicator color={colors.accent} />
-            <Text style={styles.bannerText}>Скачиваю модель… {status.percent}%</Text>
-          </View>
-        )}
-        {status.kind === 'loading' && (
-          <View style={styles.row}>
-            <ActivityIndicator color={colors.accent} />
-            <Text style={styles.bannerText}>Загружаю модель…</Text>
-          </View>
-        )}
-        {status.kind === 'ready' && (
-          <Text style={styles.bannerText}>On-device · Llama (Qwen 0.5B)</Text>
-        )}
-        {status.kind === 'error' && (
-          <View style={styles.errorBox}>
-            <Text style={styles.error}>{status.message}</Text>
-            <Button title="Повторить" variant="secondary" onPress={loadModel} />
-          </View>
-        )}
-      </View>
-
+      <ModelStatus model={model} />
       <FlatList
-        style={styles.flex}
-        data={messages}
+        // inverted держит список у последнего сообщения, поэтому порядок обратный
+        inverted={messages.length > 0}
+        data={[...messages].reverse()}
         keyExtractor={(m) => m.id}
         contentContainerStyle={styles.list}
-        ListEmptyComponent={<Text style={styles.empty}>Спроси что-нибудь</Text>}
-        renderItem={({ item }) => (
-          <View style={[styles.bubble, item.role === 'user' ? styles.userBubble : styles.botBubble]}>
-            <Text style={item.role === 'user' ? styles.userText : styles.botText}>
-              {item.text || '…'}
-            </Text>
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+        renderItem={({ item }) => <Bubble message={item} />}
+        ListHeaderComponent={
+          busy ? <LiveBubble /> : canRetry ? <Button label="Повторить" variant="ghost" onPress={retry} /> : null
+        }
+        ListEmptyComponent={
+          <View style={styles.examples}>
+            {EXAMPLES.map((question) => (
+              <Button
+                key={question}
+                label={question}
+                variant="secondary"
+                isDisabled={!ready}
+                onPress={() => ask(question)}
+              />
+            ))}
           </View>
-        )}
+        }
       />
-
-      <View style={styles.inputRow}>
+      <View style={styles.composer}>
         <TextInput
           style={styles.input}
-          value={input}
-          onChangeText={setInput}
-          placeholder={ready ? 'Сообщение' : 'Модель ещё не готова'}
-          placeholderTextColor={colors.disabled}
-          editable={ready && !sending}
+          value={text}
+          onChangeText={setText}
+          placeholder="Сообщение"
+          placeholderTextColor={c.placeholder}
+          accessibilityLabel="Сообщение"
           multiline
+          editable={ready}
         />
-        <Button title="Отправить" disabled={!ready || sending || !input.trim()} onPress={send} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={busy ? 'Стоп' : 'Отправить'}
+          accessibilityState={{ disabled: !busy && !canSend }}
+          disabled={!busy && !canSend}
+          onPress={busy ? stop : send}
+          style={[styles.send, !busy && !canSend && styles.sendOff]}
+        >
+          <Ionicons name={busy ? 'stop' : 'arrow-up'} size={22} color={c.onAccent} />
+        </Pressable>
       </View>
     </KeyboardAvoidingView>
   );
 }
 
-const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: colors.background },
-  banner: {
-    padding: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    backgroundColor: colors.surface,
+function ModelStatus({ model }: { model: ModelState }) {
+  const styles = useStyles();
+  const { loadModel, downloadAgain } = useLiveStore.getState();
+
+  if (model.kind === 'error') {
+    return (
+      <View style={styles.error}>
+        <Banner
+          title={model.downloaded ? 'Модель не загрузилась' : 'Модель не скачалась'}
+          description={model.message}
+          action={{ label: 'Повторить', onPress: model.downloaded ? downloadAgain : loadModel }}
+        />
+      </View>
+    );
+  }
+  const text = {
+    checking: 'проверяю',
+    downloading: model.kind === 'downloading' ? `скачиваю ${model.percent}%` : '',
+    loading: 'загружаю',
+    ready: 'готова',
+  }[model.kind];
+  return (
+    <View style={styles.status} accessible accessibilityLiveRegion="polite">
+      {model.kind === 'ready' ? <View style={styles.dot} /> : <ActivityIndicator size="small" />}
+      <Text style={styles.statusText}>On-device · Llama (Qwen 0.5B): {text}</Text>
+    </View>
+  );
+}
+
+// Текст ответа меняется 10 раз в секунду, поэтому подписан на него только этот кусочек.
+function LiveBubble() {
+  const styles = useStyles();
+  const text = useLiveStore((s) => s.text);
+  return (
+    <View style={styles.answer}>
+      {text ? <Text style={styles.answerText}>{text}</Text> : <ActivityIndicator accessibilityLabel="Модель думает" />}
+    </View>
+  );
+}
+
+function Bubble({ message }: { message: Message }) {
+  const styles = useStyles();
+  const { role, text, error, end } = message;
+  if (role === 'user') {
+    return (
+      <View style={styles.question}>
+        <Text style={styles.questionText}>{text}</Text>
+      </View>
+    );
+  }
+  return (
+    <Pressable
+      style={styles.answer}
+      accessibilityHint="Долгое нажатие копирует ответ"
+      onLongPress={async () => {
+        await Clipboard.setStringAsync(text);
+        Alert.alert('Ответ скопирован');
+      }}
+    >
+      {text !== '' && <Text style={styles.answerText}>{text}</Text>}
+      {error && <Text style={styles.errorText}>Ошибка: {error}</Text>}
+      {end === 'stopped' && <Text style={styles.note}>Остановлено</Text>}
+    </Pressable>
+  );
+}
+
+const useStyles = makeStyles((c) => ({
+  flex: { flex: 1, backgroundColor: c.body },
+  clear: { paddingHorizontal: space.lg },
+  clearText: { ...type.body, color: c.accentText },
+  status: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.sm,
+    padding: space.sm,
   },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  bannerText: { fontSize: 14, color: colors.textSecondary },
-  errorBox: { gap: 8 },
-  error: { color: colors.danger },
-  list: { padding: 16, gap: 8 },
-  empty: { textAlign: 'center', color: colors.textSecondary, marginTop: 40 },
-  bubble: { maxWidth: '85%', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10 },
-  userBubble: { alignSelf: 'flex-end', backgroundColor: colors.accent },
-  botBubble: { alignSelf: 'flex-start', backgroundColor: colors.surface },
-  userText: { color: colors.accentText, fontSize: 16 },
-  botText: { color: colors.text, fontSize: 16 },
-  inputRow: {
+  statusText: { ...type.small, color: c.textSecondary },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: c.success },
+  error: { padding: space.lg, paddingBottom: 0 },
+  list: { flexGrow: 1, padding: space.lg, gap: space.md },
+  examples: { flex: 1, justifyContent: 'center', gap: space.sm },
+  question: {
+    alignSelf: 'flex-end',
+    maxWidth: '85%',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 18,
+    backgroundColor: c.accent,
+  },
+  questionText: { ...type.body, color: c.onAccent },
+  answer: {
+    alignSelf: 'flex-start',
+    maxWidth: '85%',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    gap: space.xs,
+    borderRadius: 18,
+    backgroundColor: c.surface,
+  },
+  answerText: { ...type.body, color: c.text },
+  errorText: { ...type.body, color: c.errorText },
+  note: { ...type.small, color: c.textSecondary },
+  composer: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    gap: 8,
-    padding: 12,
+    gap: space.sm,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.sm,
     borderTopWidth: 1,
-    borderTopColor: colors.border,
+    borderTopColor: c.border,
+    backgroundColor: c.surface,
   },
-  input: {
-    flex: 1,
-    maxHeight: 120,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 16,
-    color: colors.text,
+  input: { flex: 1, maxHeight: 120, minHeight: 44, paddingTop: 11, paddingBottom: 11, fontSize: 16, color: c.text },
+  send: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: c.accent,
   },
-});
+  sendOff: { opacity: 0.35 },
+}));
