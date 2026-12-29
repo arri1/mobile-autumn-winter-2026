@@ -9,6 +9,7 @@ import UseeffectScreen from './screens/UseeffectScreen';
 import PostsScreen from './screens/PostsScreen';
 import PostviewScreen from './screens/PostviewScreen';
 import CreatePostScreen from './screens/CreatePostScreen';
+import EditPostScreen from './screens/EditPostScreen';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -26,6 +27,12 @@ function PostsStack() {
         name="PostView"
         component={PostviewScreen}
         options={{ title: 'Пост' }}
+      />
+
+      <Stack.Screen
+        name="EditPost"
+        component={EditPostScreen}
+        options={{ title: 'Редактировать' }}
       />
     </Stack.Navigator>
   );

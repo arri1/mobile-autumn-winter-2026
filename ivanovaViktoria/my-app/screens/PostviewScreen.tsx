@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import {
     View,
@@ -7,9 +6,10 @@ import {
     Pressable,
     StyleSheet,
     ScrollView,
+    Alert,
 } from 'react-native';
 
-import { getPost, Post } from '../api';
+import { getPost, deletePost, Post, isMine } from '../api';
 
 export default function PostViewScreen({ route, navigation }: any) {
     const id = route.params.id as number;
@@ -17,6 +17,7 @@ export default function PostViewScreen({ route, navigation }: any) {
     const [post, setPost] = useState<Post | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [deleting, setDeleting] = useState(false);
 
     useEffect(() => {
         let cancelled = false;
@@ -52,6 +53,45 @@ export default function PostViewScreen({ route, navigation }: any) {
             cancelled = true;
         };
     }, [id]);
+
+    function onPressDelete() {
+        Alert.alert(
+            'Удаление поста',
+            'Точно удалить?',
+            [
+                {
+                    text: 'Отмена',
+                    style: 'cancel',
+                },
+                {
+                    text: 'Удалить',
+                    style: 'destructive',
+                    onPress: onDelete,
+                },
+            ]
+        );
+    }
+
+    async function onDelete() {
+        if (deleting || !post) return;
+
+        setDeleting(true);
+
+        try {
+            await deletePost(post.id);
+
+            navigation.goBack();
+        } catch (e) {
+            Alert.alert(
+                'Ошибка',
+                e instanceof Error
+                    ? e.message
+                    : 'Не удалось удалить пост'
+            );
+
+            setDeleting(false);
+        }
+    }
 
     if (loading) {
         return (
@@ -95,6 +135,32 @@ export default function PostViewScreen({ route, navigation }: any) {
                 <Text style={styles.content}>
                     {post.content}
                 </Text>
+
+                {isMine(post) && (
+                    <View style={styles.actions}>
+                        <Pressable
+                            style={[styles.button, styles.actionButton]}
+                            onPress={() =>
+                                navigation.navigate('EditPost', {
+                                    id: post.id,
+                                })
+                            }
+                            disabled={deleting}
+                        >
+                            <Text style={styles.buttonText}>Изменить</Text>
+                        </Pressable>
+
+                        <Pressable
+                            style={[styles.deleteButton, styles.actionButton]}
+                            onPress={onPressDelete}
+                            disabled={deleting}
+                        >
+                            <Text style={styles.deleteButtonText}>
+                                {deleting ? 'Удаление…' : 'Удалить'}
+                            </Text>
+                        </Pressable>
+                    </View>
+                )}
 
                 <Pressable
                     style={styles.button}
@@ -174,5 +240,39 @@ const styles = StyleSheet.create({
         fontSize: 16,
         fontWeight: '700',
         color: '#315B42',
+    },
+    btnDanger: {
+        backgroundColor: '#B54747',
+        padding: 14,
+        borderRadius: 12,
+        alignItems: 'center',
+    },
+    btnDisabled: {
+        opacity: 0.4,
+    },
+    actions: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 24,
+    },
+    actionButton: {
+        flex: 1,
+        height: 48,
+        justifyContent: 'center',
+        alignItems: 'center',
+        marginTop: 0,
+        paddingHorizontal: 8,
+        paddingVertical: 0,
+    },
+
+    deleteButton: {
+        backgroundColor: '#D96B6B',
+        borderRadius: 14,
+    },
+
+    deleteButtonText: {
+        fontSize: 16,
+        fontWeight: '700',
+        color: '#FFFFFF',
     },
 });
