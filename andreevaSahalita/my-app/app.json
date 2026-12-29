@@ -6,6 +6,8 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "plugins": [ "llama.rn" ],
     "ios": {
       "supportsTablet": true
     },
@@ -19,7 +21,17 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro",
+      "devClient": {
+        "proxy": [
+          {
+            "path": "/api",
+            "target": "http://185.233.185.109:8080",
+            "pathRewrite": { "^/api": "" }
+          }
+        ]
+      }
     }
   }
 }
