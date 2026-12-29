@@ -73,6 +73,8 @@ export default function AuthScreen() {
             autoCapitalize="none"
             autoComplete={isRegister ? 'new-password' : 'current-password'}
             secureTextEntry
+            returnKeyType="go"
+            onSubmitEditing={submit}
             editable={!busy}
           />
           <Button
