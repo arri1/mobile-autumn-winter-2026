@@ -1,6 +1,7 @@
+import { useAuthStore } from './store/authStore';
+
 const BASE_URL = 'http://185.233.185.109:8080/api/v1';
 
-// Подставь свою фамилию — по ней понимаем, какой пост твой.
 export const MY_SURNAME = 'николаев';
 
 export type Post = {
@@ -11,46 +12,74 @@ export type Post = {
   updated_at: string;
 };
 
+export type User = { id: number; email: string; created_at?: string };
+export type AuthResponse = { user: User; token: string };
+
 export function isMine(post: Post): boolean {
   return post.title.toLowerCase().includes(MY_SURNAME.toLowerCase());
 }
 
-export async function getPosts(): Promise<Post[]> {
-  const res = await fetch(`${BASE_URL}/posts`);
+function authHeaders(): Record<string, string> {
+  const token = useAuthStore.getState().token;
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const res = await fetch(`${BASE_URL}${path}`, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHeaders(),
+      ...(options.headers || {}),
+    },
+  });
   if (!res.ok) throw new Error(`Ошибка ${res.status}`);
+  if (res.status === 204) return undefined as T;
   return res.json();
 }
 
-export async function getPost(id: number): Promise<Post> {
-  const res = await fetch(`${BASE_URL}/posts/${id}`);
-  if (!res.ok) throw new Error(`Ошибка ${res.status}`);
-  return res.json();
-}
-
-export async function createPost(title: string, content: string): Promise<Post> {
-  const res = await fetch(`${BASE_URL}/posts`, {
+export async function login(email: string, password: string): Promise<AuthResponse> {
+  const res = await fetch(`${BASE_URL}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title, content }),
+    body: JSON.stringify({ email, password }),
   });
   if (!res.ok) throw new Error(`Ошибка ${res.status}`);
   return res.json();
 }
 
-export async function updatePost(id: number, title: string, content: string): Promise<Post> {
-  const res = await fetch(`${BASE_URL}/posts/${id}`, {
-    method: 'PUT',
+export async function register(email: string, password: string): Promise<AuthResponse> {
+  const res = await fetch(`${BASE_URL}/auth/register`, {
+    method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title, content }),
+    body: JSON.stringify({ email, password }),
   });
   if (!res.ok) throw new Error(`Ошибка ${res.status}`);
   return res.json();
 }
 
-export async function deletePost(id: number): Promise<void> {
-  const res = await fetch(`${BASE_URL}/posts/${id}`, {
-    method: 'DELETE',
+export function getPosts(): Promise<Post[]> {
+  return request<Post[]>('/posts');
+}
+
+export function getPost(id: number): Promise<Post> {
+  return request<Post>(`/posts/${id}`);
+}
+
+export function createPost(title: string, content: string): Promise<Post> {
+  return request<Post>('/posts', {
+    method: 'POST',
+    body: JSON.stringify({ title, content }),
   });
-  if (!res.ok) throw new Error(`Ошибка ${res.status}`);
-  // 204 — тела нет, res.json() вызывать нельзя
+}
+
+export function updatePost(id: number, title: string, content: string): Promise<Post> {
+  return request<Post>(`/posts/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify({ title, content }),
+  });
+}
+
+export function deletePost(id: number): Promise<void> {
+  return request<void>(`/posts/${id}`, { method: 'DELETE' });
 }

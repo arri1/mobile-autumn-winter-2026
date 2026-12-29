@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { View, Text, TextInput, Pressable, Alert, StyleSheet } from 'react-native';
-import { createPost } from '../api';
+import { usePostsStore } from '../store/postsStore';
 
 export default function CreatePostScreen() {
+  const addPost = usePostsStore((s) => s.addPost);
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [sending, setSending] = useState(false);
@@ -13,7 +14,7 @@ export default function CreatePostScreen() {
     if (!canSend) return;
     setSending(true);
     try {
-      await createPost(title.trim(), content.trim());
+      await addPost(title.trim(), content.trim());
       setTitle('');
       setContent('');
       Alert.alert('Готово', 'Пост опубликован');

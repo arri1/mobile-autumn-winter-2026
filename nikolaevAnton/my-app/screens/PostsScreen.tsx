@@ -1,35 +1,27 @@
-import { useState, useCallback } from 'react';
-import { View, Text, FlatList, ActivityIndicator, Pressable, StyleSheet } from 'react-native';
-import { useNavigation, useFocusEffect } from '@react-navigation/native';
-import { getPosts, Post } from '../api';
+import { useEffect } from 'react';
+import {
+  View,
+  Text,
+  FlatList,
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+} from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { usePostsStore } from '../store/postsStore';
 
 export default function PostsScreen() {
   const navigation = useNavigation<any>();
-  const [posts, setPosts] = useState<Post[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
+  const posts = usePostsStore((s) => s.posts);
+  const loading = usePostsStore((s) => s.loading);
+  const error = usePostsStore((s) => s.error);
+  const fetchPosts = usePostsStore((s) => s.fetchPosts);
 
-  async function load() {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await getPosts();
-      setPosts(data);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Не удалось загрузить');
-    } finally {
-      setLoading(false);
-    }
-  }
+  useEffect(() => {
+    fetchPosts();
+  }, [fetchPosts]);
 
-  useFocusEffect(
-    useCallback(() => {
-      load();
-    }, []),
-  );
-
-  if (loading) {
+  if (loading && posts.length === 0) {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" />
@@ -41,7 +33,7 @@ export default function PostsScreen() {
     return (
       <View style={styles.center}>
         <Text style={styles.error}>{error}</Text>
-        <Pressable style={styles.btn} onPress={load}>
+        <Pressable style={styles.btn} onPress={fetchPosts}>
           <Text style={styles.btnText}>Повторить</Text>
         </Pressable>
       </View>
@@ -51,15 +43,11 @@ export default function PostsScreen() {
   return (
     <FlatList
       data={posts}
-      keyExtractor={item => String(item.id)}
+      keyExtractor={(p) => String(p.id)}
       contentContainerStyle={styles.list}
       ListEmptyComponent={<Text style={styles.empty}>Постов нет</Text>}
-      refreshing={refreshing}
-      onRefresh={async () => {
-        setRefreshing(true);
-        await load();
-        setRefreshing(false);
-      }}
+      refreshing={loading}
+      onRefresh={fetchPosts}
       renderItem={({ item }) => (
         <Pressable
           style={styles.card}

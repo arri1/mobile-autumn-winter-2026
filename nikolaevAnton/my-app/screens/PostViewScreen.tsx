@@ -1,35 +1,24 @@
-import { useEffect, useState } from 'react';
-import { View, Text, ActivityIndicator, Pressable, Alert, StyleSheet } from 'react-native';
-import { getPost, deletePost, isMine, Post } from '../api';
+import { useState } from 'react';
+import { View, Text, Pressable, Alert, StyleSheet } from 'react-native';
+import { usePostsStore } from '../store/postsStore';
+import { isMine } from '../api';
 
 export default function PostViewScreen({ route, navigation }: any) {
   const id = route.params.id as number;
-  const [post, setPost] = useState<Post | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const post = usePostsStore((s) => s.posts.find((p) => p.id === id));
+  const removePost = usePostsStore((s) => s.removePost);
   const [deleting, setDeleting] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-
-    async function load() {
-      setLoading(true);
-      setError(null);
-      try {
-        const data = await getPost(id);
-        if (!cancelled) setPost(data);
-      } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : 'Не удалось загрузить');
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-
-    load();
-    return () => {
-      cancelled = true;
-    };
-  }, [id]);
+  if (!post) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.error}>Пост не найден</Text>
+        <Pressable style={styles.btn} onPress={() => navigation.goBack()}>
+          <Text style={styles.btnText}>Назад</Text>
+        </Pressable>
+      </View>
+    );
+  }
 
   function onPressDelete() {
     Alert.alert('Удалить пост?', 'Точно удалить?', [
@@ -39,34 +28,15 @@ export default function PostViewScreen({ route, navigation }: any) {
   }
 
   async function onDelete() {
-    if (deleting || !post) return;
+    if (deleting) return;
     setDeleting(true);
     try {
-      await deletePost(post.id);
+      await removePost(id);
       navigation.goBack();
     } catch (e) {
       Alert.alert('Ошибка', e instanceof Error ? e.message : 'Не удалось удалить');
       setDeleting(false);
     }
-  }
-
-  if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" />
-      </View>
-    );
-  }
-
-  if (error || !post) {
-    return (
-      <View style={styles.center}>
-        <Text style={styles.error}>{error ?? 'Пост не найден'}</Text>
-        <Pressable style={styles.btn} onPress={() => navigation.goBack()}>
-          <Text style={styles.btnText}>Назад</Text>
-        </Pressable>
-      </View>
-    );
   }
 
   return (
