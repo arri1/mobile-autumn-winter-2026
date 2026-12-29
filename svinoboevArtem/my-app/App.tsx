@@ -1,11 +1,11 @@
 import { isRunningInExpoGo } from 'expo';
 import { StatusBar } from 'expo-status-bar';
-import { NavigationContainer, DefaultTheme, type Theme } from '@react-navigation/native';
+import { NavigationContainer, DarkTheme, DefaultTheme } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
-import type { ComponentProps } from 'react';
-import { ActivityIndicator } from 'react-native';
+import { useEffect, type ComponentProps } from 'react';
+import { Appearance, useColorScheme, View } from 'react-native';
 
 import WelcomeScreen from './src/screens/WelcomeScreen';
 import CounterScreen from './src/screens/CounterScreen';
@@ -18,23 +18,12 @@ import ChatStubScreen from './src/screens/ChatStubScreen';
 import AboutScreen from './src/screens/AboutScreen';
 import AuthScreen from './src/screens/AuthScreen';
 import { useAuthStore } from './src/store/authStore';
-import { colors } from './src/theme';
+import { useSettingsStore } from './src/store/settingsStore';
+import { useColors } from './src/theme';
 import type { PostsStackParamList, TabParamList } from './src/navigation/types';
 
 const Tab = createBottomTabNavigator<TabParamList>();
 const Stack = createNativeStackNavigator<PostsStackParamList>();
-
-const navTheme: Theme = {
-  ...DefaultTheme,
-  colors: {
-    ...DefaultTheme.colors,
-    primary: colors.accent,
-    background: colors.background,
-    card: colors.background,
-    text: colors.text,
-    border: colors.border,
-  },
-};
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -51,7 +40,7 @@ const TAB_ICONS: Record<keyof TabParamList, IconName> = {
 // Стек внутри вкладки Posts: список → пост → форма создания/редактирования.
 function PostsStack() {
   return (
-    <Stack.Navigator>
+    <Stack.Navigator screenOptions={{ headerShadowVisible: false, headerBackButtonDisplayMode: 'minimal' }}>
       <Stack.Screen name="PostsList" component={PostsScreen} options={{ title: 'Посты' }} />
       <Stack.Screen name="PostView" component={PostViewScreen} options={{ title: 'Пост' }} />
       <Stack.Screen name="PostForm" component={PostFormScreen} options={{ title: 'Новый пост' }} />
@@ -67,11 +56,15 @@ function getChatScreen() {
 }
 
 function MainTabs() {
+  const c = useColors();
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
-        tabBarActiveTintColor: colors.accent,
-        tabBarInactiveTintColor: colors.textSecondary,
+        tabBarActiveTintColor: c.accentText,
+        tabBarInactiveTintColor: c.textSecondary,
+        tabBarAllowFontScaling: false,
+        tabBarLabelStyle: { marginHorizontal: -5 }, // вкладок семь, без этого «Эффекты» обрезается
+        headerShadowVisible: false,
         tabBarHideOnKeyboard: true,
         tabBarIcon: ({ color, size, focused }) => {
           const base = TAB_ICONS[route.name];
@@ -98,16 +91,28 @@ function MainTabs() {
 export default function App() {
   const token = useAuthStore((s) => s.token);
   const hasHydrated = useAuthStore((s) => s.hasHydrated);
+  const theme = useSettingsStore((s) => s.theme);
+  const isDark = useColorScheme() === 'dark';
+  const c = useColors();
+
+  // после этого useColorScheme() отдаёт выбранную тему, а не системную
+  useEffect(() => {
+    Appearance.setColorScheme(theme === 'auto' ? 'unspecified' : theme);
+  }, [theme]);
 
   // пока токен читается из памяти, иначе на секунду мелькает экран входа
-  if (!hasHydrated) {
-    return <ActivityIndicator style={{ flex: 1 }} size="large" color={colors.accent} />;
-  }
+  if (!hasHydrated) return <View style={{ flex: 1, backgroundColor: c.body }} />;
+
+  const base = isDark ? DarkTheme : DefaultTheme;
+  const navTheme = {
+    ...base,
+    colors: { ...base.colors, primary: c.accentText, background: c.body, card: c.surface, text: c.text, border: c.border },
+  };
 
   return (
     <NavigationContainer theme={navTheme}>
       {token ? <MainTabs /> : <AuthScreen />}
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
     </NavigationContainer>
   );
 }
