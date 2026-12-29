@@ -12,6 +12,7 @@ export default function CounterScreen() {
                     style={styles.btn} 
                     onPress={() => setCount(c => c + 1)}>
                         <Text style={styles.btnText}>+</Text>
+                        
                 </Pressable>
                 <Pressable 
                     style={styles.btn} 

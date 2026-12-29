@@ -15,3 +15,25 @@
 - Сделала Welcome-экран
 - Подключила Bottom Tabs: Главная / Счетчик / О нас
 - Чем пользовался (ИИ / сам): мне помогал ChatGPT.
+
+
+## Пара 3
+- [x] Лаба useState: CounterScreen в Tabs (`SPECS/lab-usestate.md`)
+- [x] Controlled TextInput (`SPECS/lab-textinput.md`)
+- [x] Лаба useEffect: таймер / фейк-список (`SPECS/lab-useeffect.md`)
+- [x] Просмотр списка постов (`SPECS/lab-posts.md`)
+- [x] Просмотр одного поста (`SPECS/lab-post-view.md`)
+
+## Пара 4
+- [x] POST поста (`createPost` в api.ts)
+- [x] CreatePostScreen: два поля → публикация
+- [x] После успеха пост виден в списке
+- Чем пользовался (ИИ / сам): пользовалась ChatGPT.
+
+## Пара 5
+- [x] PUT поста (updatePost в api.ts)
+- [x] EditPostScreen: поля заполнены → сохранение
+- [x] DELETE своего поста (deletePost, Alert «Точно удалить?»)
+- [x] Кнопки «Изменить» / «Удалить» только на своих постах (isMine)
+- [x] После правки и удаления список обновляется
+- Чем пользовался (ИИ / сам): пользовалась ChatGPT.
