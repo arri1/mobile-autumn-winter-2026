@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 type RequestState<T> =
   | { status: 'loading'; data?: T }
@@ -40,11 +40,11 @@ export function usePostRequest<T>(load: (signal: AbortSignal) => Promise<T>) {
     };
   }, [attempt, load]);
 
-  function retry(update?: (data: T | undefined) => T) {
+  const retry = useCallback((update?: (data: T | undefined) => T) => {
     request.current?.abort();
     setResult(({ data }) => ({ status: 'loading', data: update ? update(data) : data }));
     setAttempt((value) => value + 1);
-  }
+  }, []);
 
   return { result, retry };
 }

@@ -1,23 +1,27 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Platform, Pressable, Text, View } from 'react-native';
 
-import { deletePost, formatPostDate, getPost, type Post } from '../api';
+import { formatPostDate } from '../api';
 import CampusScreen from '../components/CampusScreen';
+import { isMine } from '../student';
+import { usePostsStore } from '../store/postsStore';
 import { colors } from '../theme';
 import { courseStyles } from './courseStyles';
 import { usePostRequest } from './usePostRequest';
 
-function isMine(post: Post) {
-  return post.title.trim().toLocaleLowerCase('ru-RU').startsWith('никулин:');
-}
-
 function PostContent({ id }: { id: number }) {
-  const load = useCallback((signal: AbortSignal) => getPost(id, signal), [id]);
+  const fetchPost = usePostsStore((state) => state.fetchPost);
+  const removePost = usePostsStore((state) => state.removePost);
+  const post = usePostsStore((state) => state.posts.find((item) => item.id === id));
+  const load = useCallback((signal: AbortSignal) => fetchPost(id, signal), [fetchPost, id]);
   const { result, retry } = usePostRequest(load);
   const [deleting, setDeleting] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const deletingRef = useRef(false);
 
-  if (result.status === 'loading') {
+  if (!post && result.status === 'loading') {
     return (
       <View style={courseStyles.card} accessibilityLiveRegion="polite">
         <ActivityIndicator color={colors.green} />
@@ -26,10 +30,10 @@ function PostContent({ id }: { id: number }) {
     );
   }
 
-  if (result.status === 'error') {
+  if (!post) {
     return (
       <View style={courseStyles.card}>
-        <Text accessibilityRole="alert" style={courseStyles.text}>{result.message}</Text>
+        <Text accessibilityRole="alert" style={courseStyles.text}>{result.status === 'error' ? result.message : 'Пост больше недоступен.'}</Text>
         <Pressable accessibilityRole="button" onPress={() => retry()} style={courseStyles.button}>
           <Text style={courseStyles.buttonText}>Повторить</Text>
         </Pressable>
@@ -37,21 +41,35 @@ function PostContent({ id }: { id: number }) {
     );
   }
 
-  const post = result.data;
   async function remove() {
-    if (deleting) return;
-    const confirmed = await new Promise<boolean>((resolve) => Alert.alert('Удалить пост?', 'Это действие нельзя отменить.', [
-      { text: 'Отмена', style: 'cancel', onPress: () => resolve(false) },
-      { text: 'Удалить', style: 'destructive', onPress: () => resolve(true) },
-    ]));
-    if (!confirmed) return;
+    if (!post || !isMine(post) || deletingRef.current) return;
+    deletingRef.current = true;
+    setConfirming(false);
+    setDeleteError('');
     setDeleting(true);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12000);
     try {
-      await deletePost(post.id, new AbortController().signal);
+      await removePost(post.id, controller.signal);
       router.dismissTo('/posts');
     } catch (cause) {
-      Alert.alert('Не удалось удалить', cause instanceof Error ? cause.message : 'Попробуй ещё раз.');
-    } finally { setDeleting(false); }
+      setDeleteError(controller.signal.aborted ? 'Сервер долго отвечает. Обнови ленту и проверь запись.' : cause instanceof Error ? cause.message : 'Не удалось удалить пост.');
+    } finally {
+      clearTimeout(timeout);
+      deletingRef.current = false;
+      setDeleting(false);
+    }
+  }
+
+  function confirmRemoval() {
+    if (Platform.OS === 'web') {
+      setConfirming(true);
+      return;
+    }
+    Alert.alert('Удалить пост?', 'Это действие нельзя отменить.', [
+      { text: 'Отмена', style: 'cancel' },
+      { text: 'Удалить', style: 'destructive', onPress: () => void remove() },
+    ]);
   }
 
   return (
@@ -59,13 +77,16 @@ function PostContent({ id }: { id: number }) {
       <Text accessibilityRole="header" style={courseStyles.title}>{post.title}</Text>
       <Text style={courseStyles.muted}>{formatPostDate(post.created_at)}</Text>
       <Text selectable style={courseStyles.text}>{post.content}</Text>
-      {isMine(post) ? (
+      {isMine(post) && result.status !== 'error' ? (
         <View style={{ gap: 10 }}>
-          <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/posts/edit/[id]', params: { id: String(post.id) } })} style={courseStyles.button}>
+          {deleteError ? <Text accessibilityRole="alert" style={courseStyles.error}>{deleteError}</Text> : null}
+          <Pressable accessibilityRole="button" disabled={deleting || confirming} onPress={() => router.push({ pathname: '/posts/edit/[id]', params: { id: String(post.id) } })} style={courseStyles.button}>
             <Text style={courseStyles.buttonText}>Изменить</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" disabled={deleting} onPress={remove} style={[courseStyles.button, { backgroundColor: colors.danger }, deleting && courseStyles.dimmed]}>
-            {deleting && <ActivityIndicator color={colors.paper} />}<Text style={courseStyles.buttonText}>{deleting ? 'Удаляем…' : 'Удалить'}</Text>
+          {confirming && <Text style={courseStyles.text}>Удалить этот пост без возможности восстановления?</Text>}
+          {confirming && <Pressable accessibilityRole="button" onPress={() => setConfirming(false)}><Text style={courseStyles.link}>Отмена</Text></Pressable>}
+          <Pressable accessibilityRole="button" disabled={deleting} onPress={confirming ? remove : confirmRemoval} style={[courseStyles.button, { backgroundColor: colors.danger }, deleting && courseStyles.dimmed]}>
+            {deleting && <ActivityIndicator color={colors.paper} />}<Text style={courseStyles.buttonText}>{deleting ? 'Удаляем…' : confirming ? 'Подтвердить удаление' : 'Удалить'}</Text>
           </Pressable>
         </View>
       ) : null}

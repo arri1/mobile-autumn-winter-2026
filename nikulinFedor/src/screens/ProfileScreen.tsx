@@ -1,12 +1,17 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import CampusScreen from '../components/CampusScreen';
 import Icon from '../components/Icon';
+import { useAuthStore } from '../store/authStore';
+import { usePostsStore } from '../store/postsStore';
 import { student } from '../student';
 import { colors } from '../theme';
 import { courseStyles } from './courseStyles';
 
 export default function ProfileScreen() {
+  const email = useAuthStore((state) => state.session?.user.email);
+  const logout = useAuthStore((state) => state.logout);
+  const resetPosts = usePostsStore((state) => state.reset);
   return (
     <CampusScreen>
       <Text accessibilityRole="header" style={courseStyles.title}>Профиль</Text>
@@ -16,6 +21,16 @@ export default function ProfileScreen() {
         </View>
         <Text accessibilityRole="header" style={styles.name}>{student.name}</Text>
         <Text style={styles.group}>СВФУ · {student.group}</Text>
+      </View>
+      <View style={courseStyles.card}>
+        <Text style={courseStyles.heading}>Учётная запись</Text>
+        <Text selectable style={courseStyles.text}>{email}</Text>
+        <Pressable accessibilityRole="button" onPress={() => {
+          resetPosts();
+          logout();
+        }}>
+          <Text style={courseStyles.link}>Выйти из аккаунта</Text>
+        </Pressable>
       </View>
       <View style={[courseStyles.card, styles.course]}>
         <View style={styles.badge}>

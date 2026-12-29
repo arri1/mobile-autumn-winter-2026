@@ -5,9 +5,10 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { createPost, type Post } from '../api';
+import type { Post } from '../api';
 import Icon from '../components/Icon';
-import { student } from '../student';
+import { authorPrefix, isMine } from '../student';
+import { usePostsStore } from '../store/postsStore';
 import { colors } from '../theme';
 import { courseStyles } from './courseStyles';
 
@@ -16,6 +17,7 @@ export default function PostComposer({ visible, onClose, onPublished }: {
   onClose: () => void;
   onPublished: (post: Post) => void;
 }) {
+  const addPost = usePostsStore((state) => state.addPost);
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -40,13 +42,12 @@ export default function PostComposer({ visible, onClose, onPublished }: {
     const controller = new AbortController();
     request.current = controller;
     const timeout = setTimeout(() => controller.abort(), 12000);
-    const prefix = `${student.lastName}: `;
     const heading = title.trim();
     setSubmitting(true);
     setError('');
 
     try {
-      const post = await createPost(heading.startsWith(prefix) ? heading : prefix + heading, content.trim(), controller.signal);
+      const post = await addPost(isMine({ title: heading }) ? heading : authorPrefix + heading, content.trim(), controller.signal);
       if (request.current !== controller) return;
       setTitle('');
       setContent('');

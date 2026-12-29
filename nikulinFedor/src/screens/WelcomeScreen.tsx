@@ -11,6 +11,8 @@ const welcomeMessage = 'Открой вкладку «Лабы», чтобы н�
 const shortcuts = [
   { route: '/campus', icon: 'campus', title: 'Кампус', description: '3D-модели и поиск аудиторий' },
   { route: '/posts', icon: 'posts', title: 'Посты', description: 'Читать и публиковать в ленте курса' },
+  { route: '/chat', icon: 'chat', title: 'Чат с Qwen', description: 'Задать вопрос локальной модели' },
+  { route: '/labs', icon: 'labs', title: 'Лабораторные', description: 'Счётчик, приветствие и таймер' },
 ] as const;
 
 export default function WelcomeScreen() {
