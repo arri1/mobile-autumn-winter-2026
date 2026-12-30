@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { getPost, type Post } from '../api';
+import { isMine } from '../api';
 import type { LabsStackParamList } from '../navigation/types';
+import { usePostsStore } from '../store/postsStore';
 
 type Props = NativeStackScreenProps<LabsStackParamList, 'PostView'>;
 
@@ -13,36 +14,42 @@ function formatDate(value: string) {
 
 export function PostViewScreen({ route, navigation }: Props) {
   const { id } = route.params;
-  const [post, setPost] = useState<Post | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const post = usePostsStore((state) => state.posts.find((item) => item.id === id));
+  const removePost = usePostsStore((state) => state.removePost);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    async function loadPost() {
-      try {
-        const data = await getPost(id, controller.signal);
-        if (!controller.signal.aborted) setPost(data);
-      } catch (requestError) {
-        if (!controller.signal.aborted) {
-          setError(requestError instanceof Error ? requestError.message : 'Не удалось загрузить пост');
-        }
-      } finally {
-        if (!controller.signal.aborted) setLoading(false);
-      }
-    }
-    void loadPost();
-    return () => controller.abort();
-  }, [id]);
-
-  if (loading) {
-    return <View style={styles.center}><ActivityIndicator size="large" color="#176b57" /><Text style={styles.statusText}>Загружаем пост…</Text></View>;
+  function confirmDelete() {
+    Alert.alert(
+      'Точно удалить?',
+      'Пост будет удалён с общего учебного сервера для всех. Это действие нельзя отменить.',
+      [
+        { text: 'Отмена', style: 'cancel' },
+        {
+          text: 'Удалить',
+          style: 'destructive',
+          onPress: () => {
+            void (async () => {
+              setDeleting(true);
+              try {
+                await removePost(id);
+                navigation.goBack();
+              } catch (deleteError) {
+                Alert.alert('Не удалось удалить пост', deleteError instanceof Error ? deleteError.message : 'Попробуй ещё раз.');
+              } finally {
+                setDeleting(false);
+              }
+            })();
+          },
+        },
+      ],
+    );
   }
-  if (error || !post) {
+
+  if (!post) {
     return (
       <View style={styles.center}>
         <Text style={styles.errorTitle}>Не получилось открыть пост</Text>
-        <Text style={styles.errorMessage}>{error ?? 'Пост не найден'}</Text>
+        <Text style={styles.errorMessage}>Пост не найден</Text>
         <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}>
           <Text style={styles.backButtonText}>Назад к списку</Text>
         </Pressable>
@@ -54,16 +61,30 @@ export function PostViewScreen({ route, navigation }: Props) {
     <ScrollView contentContainerStyle={styles.content}>
       <Text style={styles.eyebrow}>ПОСТ #{post.id}</Text>
       <Text style={styles.title}>{post.title}</Text>
-      <Text style={styles.date}>{formatDate(post.created_at)}</Text>
+      <Text style={styles.date}>Обновлён: {formatDate(post.updated_at)}</Text>
       <View style={styles.divider} />
       <Text style={styles.body}>{post.content}</Text>
+      {isMine(post) ? (
+        <View style={styles.actions}>
+          <Pressable accessibilityRole="button" disabled={deleting} onPress={() => navigation.navigate('PostEditor', { id })} style={({ pressed }) => [styles.editButton, pressed && styles.pressed]}>
+            <Text style={styles.editButtonText}>Редактировать</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" disabled={deleting} onPress={confirmDelete} style={({ pressed }) => [styles.deleteButton, pressed && styles.pressed]}>
+            {deleting ? (
+              <View style={styles.deleting}>
+                <ActivityIndicator color="#a13e35" />
+                <Text style={styles.deleteButtonText}>Удаление…</Text>
+              </View>
+            ) : <Text style={styles.deleteButtonText}>Удалить</Text>}
+          </Pressable>
+        </View>
+      ) : null}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28, backgroundColor: '#f7f5ee' },
-  statusText: { color: '#68716b', fontSize: 14, marginTop: 12 },
   errorTitle: { color: '#202b26', fontSize: 19, fontWeight: '700', textAlign: 'center', marginBottom: 8 },
   errorMessage: { color: '#a13e35', fontSize: 14, lineHeight: 21, textAlign: 'center', marginBottom: 18 },
   backButton: { backgroundColor: '#176b57', paddingHorizontal: 20, paddingVertical: 12, borderRadius: 14 },
@@ -75,4 +96,10 @@ const styles = StyleSheet.create({
   date: { color: '#8a908a', fontSize: 12, marginTop: 12 },
   divider: { height: 1, backgroundColor: '#e2dfd4', marginVertical: 20 },
   body: { color: '#404a44', fontSize: 16, lineHeight: 26 },
+  actions: { gap: 10, marginTop: 28 },
+  editButton: { minHeight: 50, alignItems: 'center', justifyContent: 'center', borderRadius: 15, backgroundColor: '#176b57' },
+  editButtonText: { color: '#fffefa', fontSize: 15, fontWeight: '700' },
+  deleteButton: { minHeight: 50, alignItems: 'center', justifyContent: 'center', borderRadius: 15, borderWidth: 1, borderColor: '#dfb9b4', backgroundColor: '#fffefa' },
+  deleteButtonText: { color: '#a13e35', fontSize: 15, fontWeight: '700' },
+  deleting: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 });
