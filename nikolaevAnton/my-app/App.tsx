@@ -15,6 +15,7 @@ import LoginScreen from './screens/LoginScreen';
 import RegisterScreen from './screens/RegisterScreen';
 import ProfileScreen from './screens/ProfileScreen';
 import ChatScreen from './screens/ChatScreen';
+import TabIcon from './components/TabIcon';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -31,7 +32,11 @@ function PostsStack() {
 
 function MainTabs() {
   return (
-    <Tab.Navigator>
+    <Tab.Navigator
+      screenOptions={{
+        tabBarIcon: ({ color }) => <TabIcon color={color} />,
+      }}
+    >
       <Tab.Screen name="Home" component={WelcomeScreen} />
       <Tab.Screen name="Labs" component={CounterScreen} />
       <Tab.Screen name="Name" component={NameScreen} />
