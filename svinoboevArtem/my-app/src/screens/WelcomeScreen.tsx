@@ -1,41 +1,35 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-import { Button } from '../components';
-import { colors } from '../theme';
 import type { TabParamList } from '../navigation/types';
+import { makeStyles, space, type } from '../theme';
+import { Button, Item, Screen, Section } from '../ui';
 
+// Спека: SPECS/lab-welcome.md
 export default function WelcomeScreen() {
+  const styles = useStyles();
   const navigation = useNavigation<BottomTabNavigationProp<TabParamList>>();
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Добро пожаловать</Text>
-      <Text style={styles.subtitle}>Свинобоев Артем · ИВТ-23-2</Text>
-      <Text style={styles.text}>
-        Учебное приложение курса «Разработка мобильных приложений»: каждая лаба — отдельная
-        вкладка внизу.
-      </Text>
-      <Button title="Начать" onPress={() => navigation.navigate('Counter')} />
-    </View>
+    <Screen>
+      <View style={styles.hello}>
+        <Text style={styles.title}>Добро пожаловать</Text>
+        <Text style={styles.text}>Свинобоев Артем, ИВТ-23-2</Text>
+      </View>
+      <Button label="Начать" onPress={() => navigation.navigate('Counter')} />
+      <Section title="Лабы" isPadded={false}>
+        <Item icon="add-circle-outline" label="Счётчик" description="useState" hasDivider onPress={() => navigation.navigate('Counter')} />
+        <Item icon="create-outline" label="Имя" description="TextInput" hasDivider onPress={() => navigation.navigate('Name')} />
+        <Item icon="timer-outline" label="Эффекты" description="useEffect" hasDivider onPress={() => navigation.navigate('Timer')} />
+        <Item icon="newspaper-outline" label="Посты" description="fetch и Zustand" hasDivider onPress={() => navigation.navigate('Posts', { screen: 'PostsList' })} />
+        <Item icon="chatbubbles-outline" label="Чат" description="Llama на телефоне" onPress={() => navigation.navigate('Chat')} />
+      </Section>
+    </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
-    backgroundColor: colors.background,
-  },
-  title: { fontSize: 28, fontWeight: '700', color: colors.text, marginBottom: 8 },
-  subtitle: { fontSize: 16, color: colors.textSecondary, marginBottom: 16 },
-  text: {
-    fontSize: 15,
-    lineHeight: 22,
-    color: colors.textSecondary,
-    textAlign: 'center',
-    marginBottom: 24,
-  },
-});
+const useStyles = makeStyles((c) => ({
+  hello: { gap: space.xs, paddingTop: space.lg },
+  title: { ...type.title, color: c.text },
+  text: { ...type.body, color: c.textSecondary },
+}));

@@ -1,99 +1,96 @@
 import { useState } from 'react';
-import {
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import { Button } from '../components';
+import { Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuthStore } from '../store/authStore';
-import { colors } from '../theme';
+import { makeStyles, space, type } from '../theme';
+import { Banner, Button, Screen, SegmentedControl, TextField } from '../ui';
 
 // Вход и регистрация на одном экране. Спека: SPECS/lab-auth-store.md
 export default function AuthScreen() {
+  const styles = useStyles();
   const login = useAuthStore((s) => s.login);
   const register = useAuthStore((s) => s.register);
 
-  const [isRegister, setIsRegister] = useState(false);
+  const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const canSubmit = email.trim() !== '' && password !== '' && !busy;
+  const isRegister = mode === 'register';
 
   async function submit() {
-    if (!canSubmit) return;
+    if (!email.includes('@')) {
+      setError('Проверь email, в нём нет @');
+      return;
+    }
     setBusy(true);
+    setError(null);
     try {
-      // дальше никуда не перехожу: появится token и App сам покажет вкладки
+      // дальше никуда не перехожу: появится token, и App сам покажет вкладки
       if (isRegister) await register(email.trim(), password);
       else await login(email.trim(), password);
     } catch (e) {
-      Alert.alert('Ошибка', e instanceof Error ? e.message : 'Не получилось');
+      setError(e instanceof Error ? e.message : 'Не получилось');
       setBusy(false);
     }
   }
 
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <View style={styles.container}>
-        <Text style={styles.title}>{isRegister ? 'Регистрация' : 'Вход'}</Text>
-
-        <TextInput
-          style={styles.input}
-          value={email}
-          onChangeText={setEmail}
-          placeholder="Email"
-          placeholderTextColor={colors.disabled}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="email-address"
-          editable={!busy}
-        />
-        <TextInput
-          style={styles.input}
-          value={password}
-          onChangeText={setPassword}
-          placeholder={isRegister ? 'Пароль, минимум 6 символов' : 'Пароль'}
-          placeholderTextColor={colors.disabled}
-          autoCapitalize="none"
-          secureTextEntry
-          editable={!busy}
-        />
-
-        <Button
-          title={busy ? 'Подожди…' : isRegister ? 'Зарегистрироваться' : 'Войти'}
-          disabled={!canSubmit}
-          onPress={submit}
-        />
-        <Button
-          title={isRegister ? 'Уже есть аккаунт' : 'Создать аккаунт'}
-          variant="secondary"
-          disabled={busy}
-          onPress={() => setIsRegister((v) => !v)}
-        />
-      </View>
-    </KeyboardAvoidingView>
+    <SafeAreaView style={styles.flex}>
+      <Screen>
+        <View style={styles.form}>
+          <Text style={styles.title}>Лабы</Text>
+          <SegmentedControl
+            label="Вход или регистрация"
+            value={mode}
+            onChange={(next) => {
+              setMode(next);
+              setError(null);
+            }}
+            isDisabled={busy}
+            options={[
+              { value: 'login', label: 'Вход' },
+              { value: 'register', label: 'Регистрация' },
+            ]}
+          />
+          {error !== null && <Banner title={error} />}
+          <TextField
+            label="Email"
+            value={email}
+            onChange={setEmail}
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="email"
+            keyboardType="email-address"
+            editable={!busy}
+          />
+          <TextField
+            label="Пароль"
+            value={password}
+            onChange={setPassword}
+            description={isRegister ? 'Минимум 6 символов' : undefined}
+            autoCapitalize="none"
+            autoComplete={isRegister ? 'new-password' : 'current-password'}
+            secureTextEntry
+            returnKeyType="go"
+            onSubmitEditing={submit}
+            editable={!busy}
+          />
+          <Button
+            label={isRegister ? 'Зарегистрироваться' : 'Войти'}
+            isDisabled={email.trim() === '' || password === ''}
+            isLoading={busy}
+            onPress={submit}
+          />
+        </View>
+      </Screen>
+    </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: colors.background },
-  container: { flex: 1, justifyContent: 'center', padding: 24, gap: 12 },
-  title: { fontSize: 28, fontWeight: '700', color: colors.text, marginBottom: 8 },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 16,
-    color: colors.text,
-  },
-});
+const useStyles = makeStyles((c) => ({
+  flex: { flex: 1, backgroundColor: c.body },
+  form: { flex: 1, justifyContent: 'center', gap: space.lg },
+  title: { ...type.title, color: c.text },
+}));

@@ -1,101 +1,166 @@
-import { useEffect } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { formatDate, isMine } from '../api';
-import { Button } from '../components';
-import { usePostsStore } from '../store/postsStore';
-import { colors } from '../theme';
+import { isMine, timeAgo, unsignTitle, type Post } from '../api';
 import type { PostsStackParamList } from '../navigation/types';
+import { usePostsStore } from '../store/postsStore';
+import { makeStyles, radius, space, type, useColors } from '../theme';
+import { Badge, Banner, EmptyState, SegmentedControl, TextField } from '../ui';
 
 type Props = NativeStackScreenProps<PostsStackParamList, 'PostsList'>;
 
 // Список постов из стора. Спеки: SPECS/lab-posts.md, SPECS/lab-posts-store.md
 export default function PostsScreen({ navigation }: Props) {
+  const styles = useStyles();
+  const c = useColors();
   const posts = usePostsStore((s) => s.posts);
   const loading = usePostsStore((s) => s.loading);
   const error = usePostsStore((s) => s.error);
   const fetchPosts = usePostsStore((s) => s.fetchPosts);
+
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<'all' | 'mine'>('all');
 
   // один раз при открытии, дальше список меняют сами экшены стора
   useEffect(() => {
     fetchPosts();
   }, [fetchPosts]);
 
-  if (loading && posts.length === 0) {
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerRight: () => (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Новый пост"
+          hitSlop={8}
+          onPress={() => navigation.navigate('PostForm')}
+          style={styles.add}
+        >
+          <Ionicons name="add" size={28} color={c.accentText} />
+        </Pressable>
+      ),
+    });
+  }, [navigation, c, styles]);
+
+  if (posts.length === 0 && (loading || error)) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color={colors.accent} />
+        {loading ? (
+          <ActivityIndicator size="large" accessibilityLabel="Загрузка" />
+        ) : (
+          <EmptyState
+            title="Посты не загрузились"
+            description={error ?? undefined}
+            action={{ label: 'Повторить', onPress: fetchPosts }}
+          />
+        )}
       </View>
     );
   }
 
-  if (error) {
-    return (
-      <View style={styles.center}>
-        <Text style={styles.error}>{error}</Text>
-        <Button title="Повторить" onPress={fetchPosts} />
-      </View>
-    );
-  }
+  const words = query.trim().toLowerCase();
+  const shown = posts.filter(
+    (p) =>
+      (filter === 'all' || isMine(p)) && `${p.title} ${p.content}`.toLowerCase().includes(words),
+  );
 
   return (
     <FlatList
-      style={styles.flex}
-      data={posts}
-      keyExtractor={(item) => String(item.id)}
-      contentContainerStyle={styles.list}
+      style={styles.list}
+      contentContainerStyle={styles.content}
+      data={shown}
+      keyExtractor={(p) => String(p.id)}
       refreshing={loading}
       onRefresh={fetchPosts}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
       ListHeaderComponent={
-        <Button title="+ Новый пост" onPress={() => navigation.navigate('PostForm')} />
+        <View style={styles.header}>
+          {error && (
+            <Banner
+              title={error}
+              description="Показываю сохранённые посты"
+              action={{ label: 'Повторить', onPress: fetchPosts }}
+            />
+          )}
+          <TextField
+            label="Поиск"
+            isLabelHidden
+            value={query}
+            onChange={setQuery}
+            placeholder="Поиск"
+            returnKeyType="search"
+            autoCorrect={false}
+            clearButtonMode="while-editing"
+          />
+          <SegmentedControl
+            label="Какие посты показывать"
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { value: 'all', label: 'Все' },
+              { value: 'mine', label: 'Мои' },
+            ]}
+          />
+        </View>
       }
-      ListEmptyComponent={<Text style={styles.empty}>Постов нет</Text>}
-      renderItem={({ item }) => (
-        <Pressable
-          style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      ListEmptyComponent={<EmptyState title={words ? 'Ничего не нашлось' : 'Постов нет'} />}
+      renderItem={({ item, index }) => (
+        <PostRow
+          post={item}
+          isFirst={index === 0}
+          isLast={index === shown.length - 1}
           onPress={() => navigation.navigate('PostView', { id: item.id })}
-        >
-          <View style={styles.cardHeader}>
-            <Text style={styles.title} numberOfLines={2}>
-              {item.title}
-            </Text>
-            {isMine(item) && <Text style={styles.badge}>мой</Text>}
-          </View>
-          <Text style={styles.content} numberOfLines={3}>
-            {item.content}
-          </Text>
-          <Text style={styles.date}>{formatDate(item.created_at)}</Text>
-        </Pressable>
+        />
       )}
     />
   );
 }
 
-const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: colors.background },
-  center: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
-    backgroundColor: colors.background,
-  },
-  list: { padding: 16, gap: 12 },
-  card: { backgroundColor: colors.surface, borderRadius: 12, padding: 14 },
-  pressed: { opacity: 0.7 },
-  cardHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginBottom: 4 },
-  title: { flex: 1, fontSize: 17, fontWeight: '700', color: colors.text },
-  badge: {
-    fontSize: 12,
-    color: colors.accent,
-    borderWidth: 1,
-    borderColor: colors.accent,
-    borderRadius: 6,
-    paddingHorizontal: 6,
-    overflow: 'hidden',
-  },
-  content: { fontSize: 15, color: colors.text, opacity: 0.85 },
-  date: { fontSize: 12, color: colors.textSecondary, marginTop: 8 },
-  error: { color: colors.danger, marginBottom: 12, textAlign: 'center' },
-  empty: { textAlign: 'center', color: colors.textSecondary, marginTop: 40 },
-});
+type PostRowProps = { post: Post; isFirst: boolean; isLast: boolean; onPress: () => void };
+
+function PostRow({ post, isFirst, isLast, onPress }: PostRowProps) {
+  const styles = useStyles();
+  const mine = isMine(post);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.row,
+        isFirst && styles.first,
+        isLast ? styles.last : styles.divider,
+        pressed && styles.pressed,
+      ]}
+    >
+      <Text style={styles.title} numberOfLines={2}>
+        {mine ? unsignTitle(post.title) : post.title}
+      </Text>
+      <Text style={styles.text} numberOfLines={2}>
+        {post.content}
+      </Text>
+      <View style={styles.meta}>
+        {mine && <Badge label="Мой" />}
+        <Text style={styles.date}>{timeAgo(post.created_at)}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+const useStyles = makeStyles((c) => ({
+  add: { minWidth: 36, minHeight: 36, alignItems: 'center', justifyContent: 'center' },
+  center: { flex: 1, justifyContent: 'center', backgroundColor: c.body },
+  list: { flex: 1, backgroundColor: c.body },
+  content: { flexGrow: 1, padding: space.lg },
+  header: { gap: space.md, marginBottom: space.lg },
+  row: { gap: space.xs, padding: space.lg, backgroundColor: c.surface },
+  first: { borderTopLeftRadius: radius.container, borderTopRightRadius: radius.container },
+  last: { borderBottomLeftRadius: radius.container, borderBottomRightRadius: radius.container },
+  divider: { borderBottomWidth: 1, borderBottomColor: c.border },
+  pressed: { opacity: 0.6 },
+  title: { ...type.label, fontWeight: '600', color: c.text },
+  text: { ...type.body, fontSize: 15, lineHeight: 21, color: c.textSecondary },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.xs },
+  date: { ...type.small, color: c.textSecondary },
+}));

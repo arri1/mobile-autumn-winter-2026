@@ -30,19 +30,25 @@ npx expo start
 
 Посты грузятся с сервера курса по HTTP — запускать в Expo Go, не в браузере (CORS).
 
-Вкладка «Чат» (пара 6) в Expo Go не работает, нужен нативный билд: `npx expo run:ios`. При первом открытии чата скачивается модель (~400 МБ).
+Вкладка «Чат» (пара 6) в Expo Go не работает, нужен нативный билд: `npx expo run:ios`. При первом открытии чата скачивается модель (491 МБ).
+
+Без сервера курса приложение можно погонять на локальном: `node scripts/mock-server.mjs`, потом `EXPO_PUBLIC_API_URL=http://localhost:8088/api/v1 npx expo start`.
 
 ### Скриншоты `my-app`
 
-Симулятор iPhone 17, Expo Go, данные — с сервера курса.
+Симуляторы iPhone 17 и 17 Pro, нативный билд. Посты на скриншотах с локального сервера (`scripts/mock-server.mjs`).
 
 | Главная | Счётчик | Имя | Эффекты |
 | --- | --- | --- | --- |
 | ![Welcome](my-app/docs/screenshots/welcome.jpg) | ![Счётчик](my-app/docs/screenshots/counter.jpg) | ![TextInput](my-app/docs/screenshots/name.jpg) | ![useEffect](my-app/docs/screenshots/effects.jpg) |
 
-| Посты | Свой пост | Новый пост | О себе |
+| Посты | Свой пост | Новый пост | Тёмная тема |
 | --- | --- | --- | --- |
-| ![Список постов](my-app/docs/screenshots/posts.jpg) | ![Просмотр поста](my-app/docs/screenshots/post.jpg) | ![Форма поста](my-app/docs/screenshots/post-form.jpg) | ![О себе](my-app/docs/screenshots/about.jpg) |
+| ![Список постов](my-app/docs/screenshots/posts.jpg) | ![Просмотр поста](my-app/docs/screenshots/post.jpg) | ![Форма поста](my-app/docs/screenshots/post-form.jpg) | ![Тёмная тема](my-app/docs/screenshots/dark.jpg) |
+
+| Чат | О себе | Вход |
+| --- | --- | --- |
+| ![Чат](my-app/docs/screenshots/chat.jpg) | ![О себе](my-app/docs/screenshots/about.jpg) | ![Вход](my-app/docs/screenshots/auth.jpg) |
 
 ### Структура `my-app`
 
@@ -50,11 +56,14 @@ npx expo start
 my-app/
 ├── App.tsx                    # вход или вкладки по токену, стек внутри «Постов»
 ├── SPECS/                     # спеки (SDD) на каждую лабу
+├── plugins/withScene.js       # без него сборка падает на iOS 27
+├── scripts/mock-server.mjs    # локальный сервер вместо курсового
 └── src/
     ├── api.ts                 # запросы к серверу: вход и посты
-    ├── store/                 # Zustand: authStore, postsStore
-    ├── components.tsx         # общая кнопка
-    ├── theme.ts               # цвета
+    ├── llm.ts                 # модель: скачать, загрузить, спросить
+    ├── store/                 # Zustand: authStore, postsStore, chatStore, liveStore, settingsStore
+    ├── ui/                    # свои компоненты: Button, TextField, Section, Item, Banner…
+    ├── theme.ts               # цвета, отступы и шрифты из Astryx, светлая и тёмная тема
     ├── navigation/types.ts    # типы параметров навигации
     └── screens/               # Auth, Welcome, Counter, Name, Timer, Posts, PostView, PostForm, Chat, About
 ```
@@ -80,7 +89,7 @@ my-app/
 - [x] Controlled TextInput: NameScreen ([`SPECS/lab-textinput.md`](./my-app/SPECS/lab-textinput.md))
 - [x] Лаба useEffect: таймер с cleanup **и** фейковая загрузка списка ([`SPECS/lab-useeffect.md`](./my-app/SPECS/lab-useeffect.md))
 - [x] Просмотр списка постов: loading / error + «Повторить» / «Постов нет», pull-to-refresh ([`SPECS/lab-posts.md`](./my-app/SPECS/lab-posts.md))
-- [x] Просмотр одного поста: отдельный `GET /posts/{id}`, стек внутри вкладки ([`SPECS/lab-post-view.md`](./my-app/SPECS/lab-post-view.md))
+- [x] Просмотр одного поста: стек внутри вкладки, с пары 7 пост берётся из стора ([`SPECS/lab-post-view.md`](./my-app/SPECS/lab-post-view.md))
 
 ## Пара 4
 
@@ -112,14 +121,24 @@ my-app/
 
 ## Пара 7
 
-- [x] zustand: `src/store/authStore.ts`, вход сохраняется в AsyncStorage через `persist`
+- [x] zustand: `src/store/authStore.ts`, вход сохраняется через `persist`, токен лежит в SecureStore
 - [x] `src/store/postsStore.ts`: fetch / add / edit / remove, список обновляется без повторного GET
 - [x] вкладки или экран входа выбираются по `token` из стора, до чтения памяти показывается загрузка
 - [x] вход и регистрация по email на сервере курса, «Выйти» на вкладке «О себе»
-- [x] селекторы вместо `useStore()` целиком
+- [x] из стора беру только нужное поле: `usePostsStore((s) => s.posts)`, а не `usePostsStore()` целиком, чтобы экран не перерисовывался зря
 - [x] поправил пару 6: в Expo Go чат не грузится, вместо него подсказка
 - спеки: [`SPECS/lab-auth-store.md`](./my-app/SPECS/lab-auth-store.md), [`SPECS/lab-posts-store.md`](./my-app/SPECS/lab-posts-store.md)
 - чем пользовался: раздатка пары 7, исходники go-server, ИИ (Claude)
+
+## Новый дизайн
+
+- Старый внешний вид убрал и собрал заново, попроще. Цвета, отступы и скругления взял из дизайн-системы [Astryx](https://www.npmjs.com/package/@astryxdesign/core). Сама библиотека только для веба, поэтому компоненты в `src/ui/` написал на обычных `View`, `Text` и `Pressable`
+- Тема: светлая, тёмная или как в системе, переключается на вкладке «О себе»
+- Посты: поиск, фильтр «Мои», удаление срабатывает сразу, а если сервер отказал, пост возвращается. Без сети видно посты с прошлого раза
+- Форма: предупреждает, если уйти с несохранённым текстом, ошибка видна прямо в форме
+- Чат: «Стоп», «Повторить», история хранится на телефоне, долгое нажатие копирует ответ
+- Запросы: ответа жду 15 секунд, потом показываю ошибку
+- Чем пользовался: документация Astryx, ИИ (Claude)
 
 ## Дополнительно
 
